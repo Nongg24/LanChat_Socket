@@ -1,12 +1,12 @@
 """Wire-format helpers for LanChat messages.
 
-The text protocol uses ``|``-separated fields.  The message type is always
+The text protocol uses ``|``-separated fields. The message type is always
 the first field:
 
-* ``HELLO|username|tcp_port``
-* ``MSG|sender|message``
-* ``FILE|sender|filename|file_size|tcp_port`` (tcp_port is optional)
-* ``BYE|username``
+- ``HELLO|username|tcp_port|status`` (tcp_port and status are optional when parsing)
+- ``MSG|sender|message``
+- ``FILE|sender|filename|file_size|tcp_port`` (tcp_port is optional)
+- ``BYE|username``
 
 Newlines are transport framing and are therefore not included in a built
 message.
@@ -14,7 +14,7 @@ message.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, Mapping, Optional, Union
+from typing import Any, Dict, Optional, Union
 
 
 MessageType = str
@@ -25,7 +25,11 @@ MSG = "MSG"
 FILE = "FILE"
 BYE = "BYE"
 
+ONLINE = "online"
+AWAY = "away"
+
 SUPPORTED_TYPES = frozenset((HELLO, MSG, FILE, BYE))
+VALID_STATUSES = frozenset((ONLINE, AWAY))
 
 
 def recv_exact(sock: Any, length: int) -> bytes:
@@ -45,6 +49,26 @@ def recv_exact(sock: Any, length: int) -> bytes:
             )
         chunks.extend(chunk)
     return bytes(chunks)
+
+
+def recv_line(sock: Any, max_bytes: int = 65536) -> str:
+    """Read a single '\n'-terminated UTF-8 line without over-reading."""
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+        raise ValueError("max_bytes must be a positive integer")
+
+    buf = bytearray()
+    while len(buf) < max_bytes:
+        chunk = sock.recv(1)
+        if not chunk:
+            if not buf:
+                raise EOFError("connection closed")
+            break
+        if chunk == b"\n":
+            break
+        buf.extend(chunk)
+    else:
+        raise ValueError("header line exceeds maximum length")
+    return buf.decode("utf-8").rstrip("\r")
 
 
 def _text(value: TextOrBytes) -> str:
@@ -68,19 +92,38 @@ def _field(value: object, name: str) -> str:
     return text
 
 
-def build_hello(username: str, tcp_port: Optional[int] = None) -> str:
+def _status(value: object) -> str:
+    text = _field(value, "status").lower()
+    if text not in VALID_STATUSES:
+        raise ValueError("status must be 'online' or 'away'")
+    return text
+
+
+def _parse_port(value: Any) -> int:
+    if isinstance(value, bool):
+        raise ValueError("tcp_port must be a valid port")
+    try:
+        port = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise ValueError("tcp_port must be a valid port")
+    if not 1 <= port <= 65535:
+        raise ValueError("tcp_port must be between 1 and 65535")
+    return port
+
+
+def build_hello(
+    username: str,
+    tcp_port: Optional[int] = None,
+    status: str = ONLINE,
+) -> str:
     """Build a HELLO message."""
     fields = [HELLO, _field(username, "username")]
+    validated_status = _status(status)
     if tcp_port is not None:
-        if isinstance(tcp_port, bool):
-            raise ValueError("tcp_port must be a valid port")
-        try:
-            port = int(tcp_port)
-        except (TypeError, ValueError):
-            raise ValueError("tcp_port must be a valid port")
-        if not 1 <= port <= 65535:
-            raise ValueError("tcp_port must be between 1 and 65535")
-        fields.append(str(port))
+        fields.append(str(_parse_port(tcp_port)))
+        fields.append(validated_status)
+    elif validated_status != ONLINE:
+        raise ValueError("tcp_port is required when status is specified")
     return "|".join(fields)
 
 
@@ -118,15 +161,7 @@ def build_file(
 
     fields = [FILE, sender_field, filename_field, str(size)]
     if tcp_port is not None:
-        if isinstance(tcp_port, bool):
-            raise ValueError("tcp_port must be a valid port")
-        try:
-            port = int(tcp_port)
-        except (TypeError, ValueError):
-            raise ValueError("tcp_port must be a valid port")
-        if not 1 <= port <= 65535:
-            raise ValueError("tcp_port must be between 1 and 65535")
-        fields.append(str(port))
+        fields.append(str(_parse_port(tcp_port)))
     return "|".join(fields)
 
 
@@ -175,14 +210,17 @@ def parse_message(message: TextOrBytes) -> Dict[str, Any]:
         raise ValueError(f"unsupported message type: {message_type or 'empty'}")
 
     if message_type == HELLO:
-        if len(parts) not in (2, 3):
-            raise ValueError("HELLO requires username and optional tcp_port")
+        if len(parts) not in (2, 3, 4):
+            raise ValueError("HELLO requires username, optional tcp_port, and optional status")
         result: Dict[str, Any] = {
             "type": HELLO,
             "username": _field(parts[1], "username"),
+            "status": ONLINE,
         }
-        if len(parts) == 3:
+        if len(parts) >= 3:
             result["tcp_port"] = _parse_port(parts[2])
+        if len(parts) == 4:
+            result["status"] = _status(parts[3])
         return result
 
     if message_type == MSG:
@@ -218,16 +256,6 @@ def parse_message(message: TextOrBytes) -> Dict[str, Any]:
     return {"type": BYE, "username": _field(parts[1], "username")}
 
 
-def _parse_port(value: str) -> int:
-    try:
-        port = int(value.strip())
-    except (TypeError, ValueError):
-        raise ValueError("tcp_port must be a valid port")
-    if not 1 <= port <= 65535:
-        raise ValueError("tcp_port must be between 1 and 65535")
-    return port
-
-
 # Short, conventional aliases.
 build_hello_message = build_hello
 build_msg_message = build_msg
@@ -237,6 +265,7 @@ parse_hello_message = parse_hello
 parse_msg_message = parse_msg
 parse_file_message = parse_file
 parse_bye_message = parse_bye
+
 
 # Generic names used by network modules.
 def build_message(message_type: str, *args: Any, **kwargs: Any) -> str:
