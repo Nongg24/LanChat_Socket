@@ -8,8 +8,10 @@ from src.protocol import (
     parse_bye,
     parse_file,
     parse_hello,
+    parse_message,
     parse_msg,
     recv_exact,
+    recv_line,
 )
 
 
@@ -50,14 +52,31 @@ def test_recv_exact_rejects_invalid_length(length):
         recv_exact(ChunkedSocket([]), length)
 
 
+def test_recv_line_leaves_binary_payload_unread():
+    raw = b"FILE|Bob|a.bin|3\n\x00\x01\x02"
+    sock = ChunkedSocket([bytes([b]) for b in raw])
+
+    assert recv_line(sock) == b"FILE|Bob|a.bin|3"
+    assert recv_exact(sock, 3) == b"\x00\x01\x02"
+
+
+def test_recv_line_rejects_oversized_and_closed_streams():
+    with pytest.raises(EOFError):
+        recv_line(ChunkedSocket([b"HELLO|A", b""]))
+    with pytest.raises(ValueError, match="exceeds"):
+        recv_line(ChunkedSocket([b"a", b"b", b"c"]), max_bytes=2)
+
+
 def test_build_and_parse_hello():
-    wire = build_hello("Alice", 5000)
-    assert wire == "HELLO|Alice|5000"
+    wire = build_hello("Alice", 5000, "away")
+    assert wire == "HELLO|Alice|5000|away"
     assert parse_hello(wire) == {
         "type": "HELLO",
         "username": "Alice",
         "tcp_port": 5000,
+        "status": "away",
     }
+    assert parse_hello("HELLO|Bob|5001|ONLINE")["status"] == "online"
 
 
 def test_build_and_parse_msg_preserves_pipe_in_text():
@@ -67,14 +86,13 @@ def test_build_and_parse_msg_preserves_pipe_in_text():
 
 
 def test_build_and_parse_file():
-    wire = build_file("Bob", "report.txt", 42, 5001)
-    assert wire == "FILE|Bob|report.txt|42|5001"
+    wire = build_file("Bob", "report.txt", 42)
+    assert wire == "FILE|Bob|report.txt|42"
     assert parse_file(wire) == {
         "type": "FILE",
         "sender": "Bob",
         "filename": "report.txt",
         "size": 42,
-        "tcp_port": 5001,
     }
 
 
@@ -87,7 +105,9 @@ def test_build_and_parse_bye():
 @pytest.mark.parametrize(
     ("builder", "args"),
     [
-        (build_hello, ("",)),
+        (build_hello, ("", 5000)),
+        (build_hello, ("Alice", 5000, "busy")),
+        (build_hello, ("Alice", 70000, "online")),
         (build_msg, ("", "hello")),
         (build_file, ("Bob", "a.txt", -1)),
         (build_bye, ("",)),
@@ -96,3 +116,18 @@ def test_build_and_parse_bye():
 def test_invalid_required_fields(builder, args):
     with pytest.raises(ValueError):
         builder(*args)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "HELLO|Alice|5000",
+        "HELLO|Alice|5000|busy",
+        "FILE|Bob|a.txt|10|5001",
+        "BYE|",
+        "UNKNOWN|x",
+    ],
+)
+def test_parse_message_rejects_malformed(payload):
+    with pytest.raises(ValueError):
+        parse_message(payload)

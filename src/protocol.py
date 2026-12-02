@@ -1,60 +1,52 @@
 """Wire-format helpers for LanChat messages.
 
-The text protocol uses ``|``-separated fields.  The message type is always
-the first field:
-
-* ``HELLO|username|tcp_port``
-* ``MSG|sender|message``
-* ``FILE|sender|filename|file_size|tcp_port`` (tcp_port is optional)
+Each message uses ``|``-separated fields with a trailing ``\\n`` on TCP streams:
+* ``HELLO|username|tcp_port|status``
+* ``MSG|sender|text``
+* ``FILE|sender|filename|file_size``
 * ``BYE|username``
-
-Newlines are transport framing and are therefore not included in a built
-message.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, Mapping, Optional, Union
+from typing import Any, Dict, Union
 
-
-MessageType = str
 TextOrBytes = Union[str, bytes, bytearray, memoryview]
 
 HELLO = "HELLO"
 MSG = "MSG"
 FILE = "FILE"
 BYE = "BYE"
-
-SUPPORTED_TYPES = frozenset((HELLO, MSG, FILE, BYE))
+VALID_STATUSES = frozenset(("online", "away"))
 
 
 def recv_exact(sock: Any, length: int) -> bytes:
-    """Read exactly ``length`` bytes from a socket.
-
-    Raises ``EOFError`` if the connection closes before all bytes arrive.
-    """
+    """Read exactly ``length`` bytes from a socket or raise ``EOFError``."""
     if isinstance(length, bool) or not isinstance(length, int) or length < 0:
         raise ValueError("length must be a non-negative integer")
-
     chunks = bytearray()
     while len(chunks) < length:
         chunk = sock.recv(length - len(chunks))
         if not chunk:
-            raise EOFError(
-                f"connection closed after {len(chunks)} of {length} bytes"
-            )
+            raise EOFError(f"connection closed after {len(chunks)} of {length} bytes")
         chunks.extend(chunk)
     return bytes(chunks)
 
 
-def _text(value: TextOrBytes) -> str:
-    if isinstance(value, str):
-        text = value
-    elif isinstance(value, (bytes, bytearray, memoryview)):
-        text = bytes(value).decode("utf-8")
-    else:
-        raise TypeError("message must be str or bytes")
-    return text.rstrip("\r\n")
+def recv_line(sock: Any, max_bytes: int = 4096) -> bytes:
+    """Read a ``\\n``-terminated line 1 byte at a time so binary payloads stay unread."""
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+        raise ValueError("max_bytes must be a positive integer")
+    buf = bytearray()
+    while True:
+        chunk = sock.recv(1)
+        if not chunk:
+            raise EOFError("connection closed" if not buf else "connection closed before newline")
+        if chunk == b"\n":
+            return bytes(buf).rstrip(b"\r\n")
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            raise ValueError(f"header line exceeds {max_bytes} bytes")
 
 
 def _field(value: object, name: str) -> str:
@@ -68,192 +60,109 @@ def _field(value: object, name: str) -> str:
     return text
 
 
-def build_hello(username: str, tcp_port: Optional[int] = None) -> str:
-    """Build a HELLO message."""
-    fields = [HELLO, _field(username, "username")]
-    if tcp_port is not None:
-        if isinstance(tcp_port, bool):
-            raise ValueError("tcp_port must be a valid port")
-        try:
-            port = int(tcp_port)
-        except (TypeError, ValueError):
-            raise ValueError("tcp_port must be a valid port")
-        if not 1 <= port <= 65535:
-            raise ValueError("tcp_port must be between 1 and 65535")
-        fields.append(str(port))
-    return "|".join(fields)
+def _parse_int(value: object, name: str, min_val: int, max_val: int | None = None) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be an integer")
+    try:
+        num = int(str(value).strip() if isinstance(value, str) else value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be an integer")
+    if num < min_val or (max_val is not None and num > max_val):
+        raise ValueError(f"{name} out of range")
+    return num
+
+
+def _parse_status(value: object) -> str:
+    status = _field(value, "status").lower()
+    if status not in VALID_STATUSES:
+        raise ValueError("status must be 'online' or 'away'")
+    return status
+
+
+def build_hello(username: str, tcp_port: int, status: str = "online") -> str:
+    return f"{HELLO}|{_field(username, 'username')}|{_parse_int(tcp_port, 'tcp_port', 1, 65535)}|{_parse_status(status)}"
 
 
 def build_msg(sender: str, text: str) -> str:
-    """Build an MSG message."""
-    sender_field = _field(sender, "sender")
     if text is None:
         raise ValueError("text is required")
     message = str(text)
     if "\r" in message or "\n" in message:
         raise ValueError("text must not contain CR or LF")
-    return f"{MSG}|{sender_field}|{message}"
+    return f"{MSG}|{_field(sender, 'sender')}|{message}"
 
 
-def build_file(
-    sender: str,
-    filename: str,
-    file_size: int,
-    tcp_port: Optional[int] = None,
-) -> str:
-    """Build a FILE message.
-
-    ``tcp_port`` is optional and is only included when supplied.
-    """
-    sender_field = _field(sender, "sender")
-    filename_field = _field(filename, "filename")
-    if isinstance(file_size, bool):
-        raise ValueError("file_size must be a non-negative integer")
-    try:
-        size = int(file_size)
-    except (TypeError, ValueError):
-        raise ValueError("file_size must be a non-negative integer")
-    if size < 0:
-        raise ValueError("file_size must be a non-negative integer")
-
-    fields = [FILE, sender_field, filename_field, str(size)]
-    if tcp_port is not None:
-        if isinstance(tcp_port, bool):
-            raise ValueError("tcp_port must be a valid port")
-        try:
-            port = int(tcp_port)
-        except (TypeError, ValueError):
-            raise ValueError("tcp_port must be a valid port")
-        if not 1 <= port <= 65535:
-            raise ValueError("tcp_port must be between 1 and 65535")
-        fields.append(str(port))
-    return "|".join(fields)
+def build_file(sender: str, filename: str, file_size: int) -> str:
+    return f"{FILE}|{_field(sender, 'sender')}|{_field(filename, 'filename')}|{_parse_int(file_size, 'file_size', 0)}"
 
 
 def build_bye(username: str) -> str:
-    """Build a BYE message."""
     return f"{BYE}|{_field(username, 'username')}"
 
 
-def parse_hello(message: TextOrBytes) -> Dict[str, Any]:
-    parsed = parse_message(message)
-    if parsed["type"] != HELLO:
-        raise ValueError("not a HELLO message")
-    return parsed
-
-
-def parse_msg(message: TextOrBytes) -> Dict[str, Any]:
-    parsed = parse_message(message)
-    if parsed["type"] != MSG:
-        raise ValueError("not an MSG message")
-    return parsed
-
-
-def parse_file(message: TextOrBytes) -> Dict[str, Any]:
-    parsed = parse_message(message)
-    if parsed["type"] != FILE:
-        raise ValueError("not a FILE message")
-    return parsed
-
-
-def parse_bye(message: TextOrBytes) -> Dict[str, Any]:
-    parsed = parse_message(message)
-    if parsed["type"] != BYE:
-        raise ValueError("not a BYE message")
-    return parsed
-
-
 def parse_message(message: TextOrBytes) -> Dict[str, Any]:
-    """Parse a LanChat text message into a dictionary."""
-    text = _text(message)
+    """Parse a LanChat wire message into a dictionary."""
+    if isinstance(message, (bytes, bytearray, memoryview)):
+        text = bytes(message).decode("utf-8")
+    elif isinstance(message, str):
+        text = message
+    else:
+        raise TypeError("message must be str or bytes")
+
+    text = text.rstrip("\r\n")
     if not text:
         raise ValueError("message must not be empty")
 
     parts = text.split("|")
-    message_type = parts[0].strip().upper()
-    if message_type not in SUPPORTED_TYPES:
-        raise ValueError(f"unsupported message type: {message_type or 'empty'}")
+    msg_type = parts[0].strip().upper()
 
-    if message_type == HELLO:
-        if len(parts) not in (2, 3):
-            raise ValueError("HELLO requires username and optional tcp_port")
-        result: Dict[str, Any] = {
+    if msg_type == HELLO:
+        if len(parts) != 4:
+            raise ValueError("HELLO requires username, tcp_port and status")
+        return {
             "type": HELLO,
             "username": _field(parts[1], "username"),
+            "tcp_port": _parse_int(parts[2], "tcp_port", 1, 65535),
+            "status": _parse_status(parts[3]),
         }
-        if len(parts) == 3:
-            result["tcp_port"] = _parse_port(parts[2])
-        return result
-
-    if message_type == MSG:
+    if msg_type == MSG:
         if len(parts) < 3:
             raise ValueError("MSG requires sender and text")
+        return {"type": MSG, "sender": _field(parts[1], "sender"), "text": "|".join(parts[2:])}
+    if msg_type == FILE:
+        if len(parts) != 4:
+            raise ValueError("FILE requires sender, filename and size")
         return {
-            "type": MSG,
-            "sender": _field(parts[1], "sender"),
-            "text": "|".join(parts[2:]),
-        }
-
-    if message_type == FILE:
-        if len(parts) not in (4, 5):
-            raise ValueError("FILE requires sender, filename, size and optional tcp_port")
-        try:
-            size = int(parts[3].strip())
-        except (TypeError, ValueError):
-            raise ValueError("file_size must be a non-negative integer")
-        if size < 0:
-            raise ValueError("file_size must be a non-negative integer")
-        result = {
             "type": FILE,
             "sender": _field(parts[1], "sender"),
             "filename": _field(parts[2], "filename"),
-            "size": size,
+            "size": _parse_int(parts[3], "file_size", 0),
         }
-        if len(parts) == 5:
-            result["tcp_port"] = _parse_port(parts[4])
-        return result
-
-    if len(parts) != 2:
-        raise ValueError("BYE requires username")
-    return {"type": BYE, "username": _field(parts[1], "username")}
+    if msg_type == BYE:
+        if len(parts) != 2:
+            raise ValueError("BYE requires username")
+        return {"type": BYE, "username": _field(parts[1], "username")}
+    raise ValueError(f"unsupported message type: {msg_type or 'empty'}")
 
 
-def _parse_port(value: str) -> int:
-    try:
-        port = int(value.strip())
-    except (TypeError, ValueError):
-        raise ValueError("tcp_port must be a valid port")
-    if not 1 <= port <= 65535:
-        raise ValueError("tcp_port must be between 1 and 65535")
-    return port
+def _parse_typed(message: TextOrBytes, expected: str) -> Dict[str, Any]:
+    parsed = parse_message(message)
+    if parsed["type"] != expected:
+        raise ValueError(f"not a {expected} message")
+    return parsed
 
 
-# Short, conventional aliases.
-build_hello_message = build_hello
-build_msg_message = build_msg
-build_file_message = build_file
-build_bye_message = build_bye
-parse_hello_message = parse_hello
-parse_msg_message = parse_msg
-parse_file_message = parse_file
-parse_bye_message = parse_bye
-
-# Generic names used by network modules.
-def build_message(message_type: str, *args: Any, **kwargs: Any) -> str:
-    builders = {
-        HELLO: build_hello,
-        MSG: build_msg,
-        FILE: build_file,
-        BYE: build_bye,
-    }
-    key = str(message_type).strip().upper()
-    if key not in builders:
-        raise ValueError(f"unsupported message type: {key or 'empty'}")
-    return builders[key](*args, **kwargs)
+def parse_hello(message: TextOrBytes) -> Dict[str, Any]:
+    return _parse_typed(message, HELLO)
 
 
-def encode_message(message_type: str, *args: Any, **kwargs: Any) -> str:
-    return build_message(message_type, *args, **kwargs)
+def parse_msg(message: TextOrBytes) -> Dict[str, Any]:
+    return _parse_typed(message, MSG)
 
 
-decode_message = parse_message
+def parse_file(message: TextOrBytes) -> Dict[str, Any]:
+    return _parse_typed(message, FILE)
+
+
+def parse_bye(message: TextOrBytes) -> Dict[str, Any]:
+    return _parse_typed(message, BYE)
