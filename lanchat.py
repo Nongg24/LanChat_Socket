@@ -3,16 +3,12 @@ import ipaddress
 import sys
 import threading
 
-from commands import CommandDispatcher
-from ui import ConsoleUI
-
-# Replace with real modules once A and B finish
-from mocks import MockDiscovery as DiscoveryManager
-from mocks import MockChat as ChatManager
-
-DEFAULT_TCP_PORT = 5000
-DEFAULT_UDP_PORT = 9999
-DEFAULT_BCAST = "255.255.255.255"
+from src.chat import ChatManager
+from src.commands import CommandDispatcher
+from src.config import DEFAULT_BROADCAST_ADDR as DEFAULT_BCAST
+from src.config import DEFAULT_TCP_PORT, DEFAULT_UDP_PORT
+from src.discovery import DiscoveryManager
+from src.ui import ConsoleUI
 
 
 def parse_args():
