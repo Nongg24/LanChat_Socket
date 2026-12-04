@@ -15,8 +15,8 @@
 | Main | TL | `[TODO - TL]` | `[TODO - TL]` |
 | `udp-bcast` | VHL | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|name\|tcp_port\|status` datagrams via UDP |
 | `udp-listen` | VHL | `recvfrom(1024)` (1 s timeout) | Receive `HELLO` datagrams, ignore own broadcasts, refresh `PeerTable`, prune expired peers |
-| `tcp-accept` | VL | `[TODO - VL]` | `[TODO - VL]` |
-| `tcp-recv-*` | VL | `[TODO - VL]` | `[TODO - VL]` |
+| `tcp-accept` | VL | `accept()` (`1 s` timeout) | Accept incoming TCP chat/file connections and spawn per-connection receiver threads |
+| `tcp-recv-*` / `tcp-chat-*` | VL | `recv_line()` on TCP socket | Dispatch incoming `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
 | `file-send-<filename>` (one per transfer) | VHL | Disk I/O & TCP socket send | Stream file bytes over an isolated TCP connection without blocking chat |
 
 ---

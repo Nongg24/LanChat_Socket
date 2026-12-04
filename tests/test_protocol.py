@@ -1,3 +1,5 @@
+import socket
+
 import pytest
 
 from src.protocol import (
@@ -131,3 +133,43 @@ def test_invalid_required_fields(builder, args):
 def test_parse_message_rejects_malformed(payload):
     with pytest.raises(ValueError):
         parse_message(payload)
+
+
+def test_recv_line_handles_coalesced_and_fragmented_chat_messages():
+    raw = b"MSG|Alice|Hello\r\nMSG|Bob|Hi there\nBYE|Alice\n"
+    sock = ChunkedSocket([bytes([b]) for b in raw])
+
+    msgs = [parse_message(recv_line(sock)) for _ in range(3)]
+    assert msgs == [
+        {"type": "MSG", "sender": "Alice", "text": "Hello"},
+        {"type": "MSG", "sender": "Bob", "text": "Hi there"},
+        {"type": "BYE", "username": "Alice"},
+    ]
+
+
+def test_build_and_parse_msg_unicode_and_rejects_newlines():
+    wire = build_msg("Lan", "Xin chào!")
+    assert parse_msg(wire.encode("utf-8")) == {"type": "MSG", "sender": "Lan", "text": "Xin chào!"}
+
+    for bad_text in ("line1\nline2", "line1\rline2"):
+        with pytest.raises(ValueError):
+            build_msg("Lan", bad_text)
+
+
+def test_recv_exact_and_recv_line_over_real_tcp_socket():
+    a, b = socket.socketpair()
+    try:
+        payload = b"\x00\xffBIN"
+        a.sendall(b"MSG|Alice|")
+        a.sendall(b"ping\nFILE|Alice|x.bin|5\n")
+        a.sendall(payload)
+        a.shutdown(socket.SHUT_WR)
+
+        assert parse_msg(recv_line(b))["text"] == "ping"
+        header = parse_file(recv_line(b))
+        assert header["size"] == 5
+        assert recv_exact(b, header["size"]) == payload
+    finally:
+        a.close()
+        b.close()
+

@@ -14,7 +14,12 @@
 
 ## 2. TCP Chat & Protocol (VL)
 
-`[TODO - VL: Add problems encountered and solutions implemented for chat.py / protocol.py.]`
+| # | Problem | Root Cause | Solution |
+| --- | --- | --- | --- |
+| 1 | Switching `/chat` between peers tore down the previous TCP socket, losing incoming background messages. | Scaffolded `open_chat()` closed the old socket on switch instead of keeping connections open per peer. | Cached active TCP sockets per peer in `ChatManager._conns` alongside `_histories` and `_unread`, keeping background chats alive. |
+| 2 | Blocked `recv()` threads could stall `shutdown()` or `leave_chat()` on Linux/macOS. | Closing a socket from another thread does not always wake a thread blocked inside `recv()` without `shutdown(SHUT_RDWR)`. | Updated `ChatManager._close()` to call `sock.shutdown(SHUT_RDWR)` before `sock.close()`. |
+| 3 | Sending a message containing `\n` or `\r` risked dropping a healthy TCP chat connection. | Building the `MSG` wire line inside the same `try` block as `sendall()` triggered `_drop_socket()` on `ValueError`. | Validated `build_msg()` before `sendall()` so invalid local input shows an error without closing the socket. |
+| 4 | Calling `ConsoleUI` output methods while holding `ChatManager._lock` could deadlock with UI threads. | Lock-order inversion between `ChatManager._lock` and `ConsoleUI._lock`. | Snapshot state under `self._lock` and release it before invoking `self.ui.*` or blocking socket calls. |
 
 ## 3. Console UI & Integration (TL)
 

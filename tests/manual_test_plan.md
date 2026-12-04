@@ -20,13 +20,13 @@
 | F-04 | Missing file error | Run `/send nonexistent.pdf`. | Prints `[!] File not found: ...`; app stays running. |
 | F-05 | Interrupted transfer cleanup | Close receiver or kill sender mid-transfer on a large file. | Receiver deletes partial file from `downloads/` and prints an error notice. |
 
-## 3. TCP Chat & Multi-Peer Switching (`[TODO - VL]`)
+## 3. TCP Chat & Multi-Peer Switching (`VL`)
 
 | ID | Scenario | Steps | Expected Result |
 | --- | --- | --- | --- |
-| C-01 | Bidirectional chat | `[TODO - VL: Open /chat between 2 peers and exchange multi-line messages.]` | Messages appear immediately on both sides. |
-| C-02 | Unread notifications & switch | `[TODO - VL: Receive message from Peer C while chatting with Peer B, then switch to Peer C.]` | Shows unread count notice; switching replays unread messages. |
-| C-03 | Peer disconnect / offline connect | `[TODO - VL: /chat offline peer or kill partner mid-chat.]` | Displays clean notice and returns to main prompt. |
+| C-01 | Bidirectional chat | Start Alice & Bob, run `/list` on Alice, `/chat 1` (or `/chat Bob`), exchange messages with `\|` and UTF-8 text from both terminals, then run `/leave`. | Messages arrive immediately on both sides; `/leave` sends `BYE` and displays `[*] Alice left the chat.` on Bob. |
+| C-02 | Unread notifications & switch | Bob runs `/chat Alice`, then Charlie runs `/chat Bob` and sends 2 messages; Bob then runs `/chat Charlie` and later `/chat Alice`. | Bob sees `(1 unread)` and `(2 unread)` notices without mixing Charlie's text into Alice's view; `/chat Charlie` resets unread and replays history. |
+| C-03 | Peer disconnect / offline connect | Run `/chat UnknownUser` and `/chat` to a closed/killed peer mid-conversation; send invalid `BROKEN\|x` over TCP (`nc`). | Displays clean error/disconnect notice and keeps the prompt responsive without crashing. |
 
 ## 4. Console UI & Integration (`[TODO - TL]`)
 
