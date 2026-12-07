@@ -1,6 +1,6 @@
 # Report Section 1 — Peer Discovery & Online Status (UDP)
 
-**Owner:** VHL
+**Owner:** Nguyễn Văn Hoàng Long (Student ID: 25120095)
 
 ## 1.1 Protocol Choice & Design Rationale
 
@@ -31,7 +31,7 @@ HELLO|Minh|5001|away
 
 `DiscoveryManager` (`src/discovery.py`) creates two UDP sockets in `__init__` so bind errors fail fast at startup:
 1. **`_listen_sock` (`udp-listen` thread)**: sets `SO_REUSEADDR = 1` (and `SO_REUSEPORT = 1` if available) **before** `bind(("", 9999))`, enabling multiple instances on a single PC to share UDP port `9999`. A `1.0 s` socket timeout ensures `listen_loop()` periodically checks `stop_event` and runs `PeerTable.remove_expired()`.
-2. **`_send_sock` (shared by `udp-bcast` and `/status`)**: protected by `_send_lock` with `SO_BROADCAST = 1`.
+2. **`_send_sock` (shared by `udp-bcast` and `/status`)**: protected by `self._lock` with `SO_BROADCAST = 1`.
 
 When receiving a packet, `_handle_packet()` validates UTF-8 decoding and `parse_hello()`, silently ignoring malformed datagrams, and ignores self-broadcasts (`username == self.name and tcp_port == self.tcp_port`).
 
@@ -40,7 +40,7 @@ When receiving a packet, `_handle_packet()` validates UTF-8 decoding and `parse_
 `PeerTable` stores active peers in a dictionary keyed by lowercase username protected by `threading.Lock()`:
 - **Online / status / offline notices**: New peers trigger `"[*] <name> (<ip>) is now online"`, status changes emit `"[*] <name> is now <status>"`, and peers silent for `>= 10.0 s` trigger `"[*] <name> (<ip>) went offline"`.
 - **Deadlock avoidance**: `PeerTable` computes notice strings inside `self._lock` and invokes `ConsoleUI.show_system()` **after releasing `self._lock`**, eliminating lock-ordering deadlocks with `ConsoleUI._lock`.
-- **Consistent `/list` and `/chat <number>` resolution**: `list_peers()` sorts peers alphabetically and saves `_last_list_keys`, ensuring `/chat 2` targets the second entry displayed by the most recent `/list`.
+- **Consistent `/list` and `/chat <number>` resolution**: `list_peers()` sorts peers alphabetically and snapshots `_last_order`, ensuring `/chat 2` targets the second entry displayed by the most recent `/list`.
 
 ## 1.5 Error Handling & Local Testing
 

@@ -6,6 +6,14 @@ Peer-to-peer LAN chat and file-sharing command-line application built with Pytho
 - **TCP (`5000` default)**: Reliable multi-peer chat (`MSG`, `BYE`), unread counters & history replay on view switch, and non-blocking binary file transfer (`FILE`) saved to `downloads/`.
 - **Console UI**: `prompt_toolkit` (`PromptSession` + `patch_stdout()`) with a mutex output lock keeps your half-typed input line intact while messages, notices, and file progress arrive concurrently.
 
+## Team Members
+
+| Full Name | Student ID | Responsibilities |
+| --- | --- | --- |
+| **Nguyễn Văn Hoàng Long** | `25120095` | UDP Peer Discovery & Online Status (`src/discovery.py`, `src/peers.py`, `src/config.py`), TCP File Transfer (`src/filetransfer.py`), UDP Wireshark Analysis |
+| **Nguyễn Việt Long** | `25120096` | Application-Layer Protocol & Stream Framing (`src/protocol.py`), Multi-Peer TCP Chat (`src/chat.py`), TCP Wireshark Analysis |
+| **Tạ Tấn Long** | `25120097` | Console UI (`src/ui.py`), Command Dispatcher (`src/commands.py`), Entry Point & Integration (`lanchat.py`), Test Plan & Report Compilation |
+
 ---
 
 ## Project Layout
@@ -123,12 +131,22 @@ $ python lanchat.py --name Quan --port 5001
   1. Minh  (192.168.1.12)  online
 > /chat 1
 [*] Connected to Minh (192.168.1.12:5002)
+> Hi Minh, ready for the demo?
 [Quan] Hi Minh, ready for the demo?
 [Minh] Yes! Send me the slides.
 > /send "slides.pdf"
-[*] Sending slides.pdf (2.4 MB) ... 100%  Done.
+[*] Sending slides.pdf (640.0 KB) ... 10%
+[*] Sending slides.pdf (640.0 KB) ... 20%
+...
+[*] Sending slides.pdf (640.0 KB) ... 100%  Done.
 > /quit
 [*] Bye!
+```
+
+On Minh's console, incoming files are saved automatically into `downloads/`:
+
+```text
+[*] Received 'slides.pdf' (640.0 KB) from Quan -> downloads\slides.pdf
 ```
 
 ---

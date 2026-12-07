@@ -1,7 +1,11 @@
 # Full 10-Minute Group Demo Script & Rehearsal Runbook
 
 **Project:** LanChat_Socket (LAN Chat & File Sharing using TCP and UDP Sockets)  
-**Team Members:** **VHL** (UDP Discovery & File Transfer), **VL** (Protocol Framing & Multi-Peer TCP Chat), **TL** (Console UI, Integration, Testing & Report)  
+**Team Members:**
+- **Nguyễn Văn Hoàng Long** (`25120095`) — UDP Discovery & File Transfer
+- **Nguyễn Việt Long** (`25120096`) — Protocol Framing & Multi-Peer TCP Chat
+- **Tạ Tấn Long** (`25120097`) — Console UI, Integration, Testing & Report  
+
 **Target Duration:** 10 minutes (including 1-minute buffer for Q&A / transitions)
 
 ---
@@ -21,12 +25,12 @@
 
 | Time | Duration | Speaker | Topic & Live Actions | Source Script |
 | --- | --- | --- | --- | --- |
-| **0:00 – 1:00** | 1.0 min | **TL** | **Intro & Architecture:** State project goal (P2P LAN Chat, no central server), why **UDP** (`9999`) is used for discovery/status and **TCP** (`--port`) for chat/file transfer, and launch 3 terminals (`Alice :5001`, `Bob :5002`, `Charlie :5003`). | — |
-| **1:00 – 3:00** | 2.0 min | **VHL** | **UDP Discovery, `/list`, `/status`, Timeout:** Show automatic `[*] ... is now online` within 3 s; run `/list`; run `/status away` & `/status online` on `Bob`; exit `Charlie` and wait 10 s for `went offline` timeout, then restart `Charlie`. | [demo_script_vhl.md](demo_script_vhl.md) (Part A) |
-| **3:00 – 5:30** | 2.5 min | **VL** | **Multi-Peer TCP Chat, Unread & `/leave`:** On `Bob`, run `/list` and `/chat 1` (`Alice`), exchange messages containing `|` and UTF-8; have `Charlie` message `Bob` to trigger `(1 unread)` / `(2 unread)`; switch `/chat Charlie` to show unread reset & history replay; run `/leave` (`BYE`); show `/chat UnknownUser` error handling. | [demo_script_vl.md](demo_script_vl.md) (Parts A–C) |
-| **5:30 – 7:15** | 1.75 min | **TL** | **Console UI (Typing While Receiving) & Dispatcher:** On `Alice`, type half a sentence **without Enter** while `Bob` sends 2 chat lines and toggles `/status away`; show `prompt_toolkit` + `patch_stdout()` redraws `> <typed text>` intact; complete the message & send; show `/help`, `/status busy`, and `--name "a\|b"` validation. | [demo_script_tl.md](demo_script_tl.md) (Parts A–B) |
-| **7:15 – 9:00** | 1.75 min | **VHL** | **Concurrent TCP File Transfer & Collision Safety:** On `Alice`, run `/send "demo_slides.pdf"` and immediately send 2 chat messages while `10% .. 100%  Done.` prints without blocking chat; verify `downloads/demo_slides.pdf` on `Bob`; send again to show `demo_slides (1).pdf`; test `/send missing.pdf` error handling. | [demo_script_vhl.md](demo_script_vhl.md) (Part B) |
-| **9:00 – 10:00** | 1.0 min | **TL** | **Graceful Shutdown & Wrap-Up:** Exit `Bob` via `/quit` (showing `BYE` notice on `Alice` and `[*] Bye!`), then exit `Alice` and `Charlie` via `Ctrl+C` (no traceback). Mention 60/60 automated `pytest` checks and invite Q&A. | [demo_script_tl.md](demo_script_tl.md) (Part C) |
+| **0:00 – 1:00** | 1.0 min | **Tấn Long** | **Intro & Architecture:** State project goal (P2P LAN Chat, no central server), why **UDP** (`9999`) is used for discovery/status and **TCP** (`--port`) for chat/file transfer, and launch 3 terminals (`Alice :5001`, `Bob :5002`, `Charlie :5003`). | — |
+| **1:00 – 3:00** | 2.0 min | **Văn Hoàng Long** | **UDP Discovery, `/list`, `/status`, Timeout:** Show automatic `[*] ... is now online` within 3 s; run `/list`; run `/status away` & `/status online` on `Bob`; exit `Charlie` and wait 10 s for `went offline` timeout, then restart `Charlie`. | [demo_script_vhl.md](demo_script_vhl.md) (Part A) |
+| **3:00 – 5:30** | 2.5 min | **Việt Long** | **Multi-Peer TCP Chat, Unread & `/leave`:** On `Bob`, run `/list` and `/chat 1` (`Alice`), exchange messages containing `|` and UTF-8; have `Charlie` message `Bob` to trigger `(1 unread)` / `(2 unread)`; switch `/chat Charlie` to show unread reset & history replay; run `/leave` (`BYE`); show `/chat UnknownUser` error handling. | [demo_script_vl.md](demo_script_vl.md) (Parts A–C) |
+| **5:30 – 7:15** | 1.75 min | **Tấn Long** | **Console UI (Typing While Receiving) & Dispatcher:** On `Alice`, type half a sentence **without Enter** while `Bob` sends 2 chat lines and toggles `/status away`; show `prompt_toolkit` + `patch_stdout()` redraws `> <typed text>` intact; complete the message & send; show `/help`, `/status busy`, and `--name "a\|b"` validation. | [demo_script_tl.md](demo_script_tl.md) (Parts A–B) |
+| **7:15 – 9:00** | 1.75 min | **Văn Hoàng Long** | **Concurrent TCP File Transfer & Collision Safety:** On `Alice`, run `/send "demo_slides.pdf"` and immediately send 2 chat messages while `10% .. 100%  Done.` prints without blocking chat; verify `downloads/demo_slides.pdf` on `Bob`; send again to show `demo_slides (1).pdf`; test `/send missing.pdf` error handling. | [demo_script_vhl.md](demo_script_vhl.md) (Part B) |
+| **9:00 – 10:00** | 1.0 min | **Tấn Long** | **Graceful Shutdown & Wrap-Up:** Exit `Bob` via `/quit` (showing `BYE` notice on `Alice` and `[*] Bye!`), then exit `Alice` and `Charlie` via `Ctrl+C` (no traceback). Mention 60/60 automated `pytest` checks and invite Q&A. | [demo_script_tl.md](demo_script_tl.md) (Part C) |
 
 ---
 

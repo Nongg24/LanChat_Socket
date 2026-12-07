@@ -57,12 +57,12 @@ LanChat is a decentralized **peer-to-peer (P2P)** command-line chat and file-sha
 
 | Thread | Owner | Waits For | Responsibility |
 | --- | --- | --- | --- |
-| `Main` | TL | Keyboard input via `PromptSession.prompt()` (or fallback `sys.stdin.readline()`) | Parse CLI arguments, initialize managers & daemon workers, dispatch commands/messages through `CommandDispatcher`, guard against unhandled command errors, and orchestrate graceful shutdown on `/quit` or `Ctrl+C` |
-| `udp-bcast` | VHL | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|name\|tcp_port\|status` datagrams via UDP |
-| `udp-listen` | VHL | `recvfrom(1024)` (`1 s` timeout) | Receive `HELLO` datagrams, ignore own broadcasts, refresh `PeerTable`, prune expired peers (`>= 10.0 s`) |
-| `tcp-accept` | VL | `accept()` (`1 s` timeout) | Accept incoming TCP chat/file connections and spawn per-connection receiver threads |
-| `tcp-recv-<ip>:<port>` / `tcp-chat-<peer>` | VL | `recv_line()` on TCP socket | Dispatch incoming `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
-| `file-send-<filename>` (one per transfer) | VHL | Disk I/O & TCP socket send | Stream file bytes over an isolated TCP connection without blocking chat |
+| `Main` | Tấn Long | Keyboard input via `PromptSession.prompt()` (or fallback `sys.stdin.readline()`) | Parse CLI arguments, initialize managers & daemon workers, dispatch commands/messages through `CommandDispatcher`, guard against unhandled command errors, and orchestrate graceful shutdown on `/quit` or `Ctrl+C` |
+| `udp-bcast` | Văn Hoàng Long | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|name\|tcp_port\|status` datagrams via UDP |
+| `udp-listen` | Văn Hoàng Long | `recvfrom(1024)` (`1 s` timeout) | Receive `HELLO` datagrams, ignore own broadcasts, refresh `PeerTable`, prune expired peers (`>= 10.0 s`) |
+| `tcp-accept` | Việt Long | `accept()` (`1 s` timeout) | Accept incoming TCP chat/file connections and spawn per-connection receiver threads |
+| `tcp-recv-<ip>:<port>` / `tcp-chat-<peer>` | Việt Long | `recv_line()` on TCP socket | Dispatch incoming `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
+| `file-send-<filename>` (one per transfer) | Văn Hoàng Long | Disk I/O & TCP socket send | Stream file bytes over an isolated TCP connection without blocking chat |
 
 ### Shared State & Synchronization
 
@@ -77,7 +77,7 @@ LanChat is a decentralized **peer-to-peer (P2P)** command-line chat and file-sha
 
 ---
 
-## 3. Peer Discovery & Online Status Architecture (VHL)
+## 3. Peer Discovery & Online Status Architecture (Văn Hoàng Long)
 
 ### 3.1 Socket Design (`src/discovery.py`)
 
@@ -106,7 +106,7 @@ LanChat is a decentralized **peer-to-peer (P2P)** command-line chat and file-sha
 
 ---
 
-## 4. File Transfer Architecture (VHL)
+## 4. File Transfer Architecture (Văn Hoàng Long)
 
 ### 4.1 Concurrency & Isolation (`src/filetransfer.py`)
 
@@ -128,7 +128,7 @@ To satisfy the requirement that **chatting must remain responsive while large fi
 
 ---
 
-## 5. TCP Chat Architecture (VL)
+## 5. TCP Chat Architecture (Việt Long)
 
 `ChatManager` (`src/chat.py`) listens on `--port` (`SOCK_STREAM`, `SO_REUSEADDR = 1`, `TCP_ACCEPT_TIMEOUT = 1.0` s) and manages concurrent multi-peer conversations:
 
@@ -141,7 +141,7 @@ To satisfy the requirement that **chatting must remain responsive while large fi
 
 ---
 
-## 6. Console UI & Integration (TL)
+## 6. Console UI & Integration (Tấn Long)
 
 ### 6.1 Non-Blocking Console UI (`src/ui.py`)
 

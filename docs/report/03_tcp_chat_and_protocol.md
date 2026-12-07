@@ -1,6 +1,6 @@
 # Report Section 3 — TCP Chat & Protocol
 
-**Owner:** VL
+**Owner:** Nguyễn Việt Long (Student ID: 25120096)
 
 ## 3.1 Application-Layer Protocol & Framing (`src/protocol.py`)
 

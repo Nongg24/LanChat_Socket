@@ -1,4 +1,4 @@
-"""Tests for ConsoleUI, CommandDispatcher, and lanchat.py integration (TL)."""
+"""Tests for ConsoleUI, CommandDispatcher, and lanchat.py integration (Tấn Long)."""
 
 from __future__ import annotations
 

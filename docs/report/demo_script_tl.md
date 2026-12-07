@@ -1,6 +1,7 @@
-# Live Demo Script — TL Sections (Console UI, Integration & Shutdown)
+# Live Demo Script — Tấn Long Sections (Console UI, Integration & Shutdown)
 
-**Total estimated time for TL:** ~3 minutes (part of the 10-minute group demo).
+**Owner:** Tạ Tấn Long (Student ID: 25120097)  
+**Total estimated time for Tấn Long:** ~3 minutes (part of the 10-minute group demo).
 
 ## Pre-Demo Setup
 

@@ -1,6 +1,7 @@
-# Live Demo Script — VL Sections
+# Live Demo Script — Việt Long Sections
 
-**Total estimated time for VL:** ~3 minutes (part of the 10-minute group demo).
+**Owner:** Nguyễn Việt Long (Student ID: 25120096)  
+**Total estimated time for Việt Long:** ~3 minutes (part of the 10-minute group demo).
 
 ## Pre-Demo Setup
 
@@ -20,8 +21,8 @@ python lanchat.py --name Charlie --port 5003
    - On **Bob**, run `/list` to show `1. Alice` and `2. Charlie`.
    - Run `/chat 1` on **Bob** to open a TCP connection to Alice (`[*] Connected to Alice (...)`).
 2. **Exchange messages in both directions:**
-   - On **Bob**, type `Hello Alice!`. Show `[Alice] ...` / `[Bob] Hello Alice!` appearing immediately on Alice's console.
-   - On **Alice**, run `/chat Bob` and reply `Hi Bob, got your message!`. Point out both terminals displaying the live conversation.
+   - On **Bob**, type `Hello Alice!`. Show `[Bob] Hello Alice!` printed on Bob and arriving immediately on Alice's console.
+   - On **Alice**, run `/chat Bob` (reusing the cached connection in `_conns`, displaying `[*] Switched to chat with Bob (...)` and `[*] --- Chat history with Bob ---`) and reply `Hi Bob, got your message!`. Point out both terminals displaying the live conversation.
 
 ---
 

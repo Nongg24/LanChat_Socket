@@ -9,7 +9,7 @@
 
 ---
 
-## 2. UDP Presence Message (`HELLO`) — *Documented by VHL*
+## 2. UDP Presence Message (`HELLO`) — *Documented by Văn Hoàng Long*
 
 Sent every `3.0` seconds as a single UTF-8 UDP datagram (and immediately on `/status` change):
 
@@ -26,7 +26,7 @@ HELLO|<username>|<tcp_port>|<status>
 
 ---
 
-## 3. TCP File Transfer Framing (`FILE`) — *Documented by VHL*
+## 3. TCP File Transfer Framing (`FILE`) — *Documented by Văn Hoàng Long*
 
 Sent over a dedicated TCP connection per transfer:
 
@@ -40,7 +40,7 @@ FILE|<sender>|<filename>|<size_in_bytes>\n<raw file bytes>
 
 ---
 
-## 4. TCP Chat Messages (`MSG`, `BYE`) — *Documented by VL*
+## 4. TCP Chat Messages (`MSG`, `BYE`) — *Documented by Việt Long*
 
 Chat sessions run over persistent TCP (`SOCK_STREAM`) connections opened on demand by `/chat <name|number>` and accepted concurrently by `ChatManager.accept_loop()`. Each control or chat frame is UTF-8 encoded and terminated by `\n`:
 

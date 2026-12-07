@@ -1,4 +1,6 @@
-# Wireshark Analysis — UDP Broadcast Discovery (`VHL`)
+# Wireshark Analysis — UDP Broadcast Discovery (Văn Hoàng Long)
+
+**Owner:** Nguyễn Văn Hoàng Long (Student ID: 25120095)
 
 ## 1. Capture Setup
 

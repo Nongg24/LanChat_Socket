@@ -1,6 +1,6 @@
-# Wireshark Analysis — TCP Three-Way Handshake (VL)
+# Wireshark Analysis — TCP Three-Way Handshake (Việt Long)
 
-**Owner:** VL
+**Owner:** Nguyễn Việt Long (Student ID: 25120096)
 
 ## 1. Capture Setup
 

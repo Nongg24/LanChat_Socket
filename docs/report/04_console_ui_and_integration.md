@@ -1,6 +1,6 @@
 # Report Section 4 — Console UI, Integration & Compilation
 
-**Owner:** TL
+**Owner:** Tạ Tấn Long (Student ID: 25120097)
 
 ## 4.1 Non-Blocking Console UI (`src/ui.py`)
 
@@ -52,9 +52,9 @@ To solve this, `ConsoleUI` (`src/ui.py`) combines two mechanisms:
 - [x] Merge Introduction & Overview (`docs/report/FINAL_REPORT.md`)
 - [x] Merge Architecture & Master Thread Table (`docs/ARCHITECTURE.md`)
 - [x] Merge Protocol Specification (`docs/PROTOCOL.md`)
-- [x] Include Section 1: Discovery & Status (`docs/report/01_discovery_and_status.md` — VHL)
-- [x] Include Section 2: File Transfer (`docs/report/02_file_transfer.md` — VHL)
-- [x] Include Section 3: TCP Chat & Protocol (`docs/report/03_tcp_chat_and_protocol.md` — VL)
-- [x] Include Section 4: Console UI & Integration (`docs/report/04_console_ui_and_integration.md` — TL)
+- [x] Include Section 1: Discovery & Status (`docs/report/01_discovery_and_status.md` — Văn Hoàng Long)
+- [x] Include Section 2: File Transfer (`docs/report/02_file_transfer.md` — Văn Hoàng Long)
+- [x] Include Section 3: TCP Chat & Protocol (`docs/report/03_tcp_chat_and_protocol.md` — Việt Long)
+- [x] Include Section 4: Console UI & Integration (`docs/report/04_console_ui_and_integration.md` — Tấn Long)
 - [x] Include Wireshark Packet Analysis & Screenshot Slots (`docs/wireshark/`)
 - [x] Include Problems & Solutions (`docs/problems_log.md`) and Test Results (`docs/TEST_REPORT.md`)

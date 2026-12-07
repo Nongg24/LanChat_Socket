@@ -3,10 +3,10 @@
 **Course:** Computer Networks / Socket Programming  
 **Project:** LAN Chat & File Sharing (Command-Line P2P Application)  
 **Language & Runtime:** Python 3.10+ (tested on Python 3.14.2), native `socket` & `threading` APIs + `prompt_toolkit`  
-**Team Responsibilities:**
-- **VHL:** UDP Peer Discovery & Online Status (`src/discovery.py`, `src/peers.py`, `src/config.py`), TCP File Transfer (`src/filetransfer.py`), UDP Wireshark Analysis
-- **VL:** Application-Layer Protocol & Stream Framing (`src/protocol.py`), Multi-Peer TCP Chat (`src/chat.py`), TCP Wireshark Analysis
-- **TL:** Console UI (`src/ui.py`), Command Dispatcher (`src/commands.py`), Entry Point & Integration (`lanchat.py`), Test Plan & Report Compilation
+**Team Members & Responsibilities:**
+- **Nguyễn Văn Hoàng Long (Student ID: 25120095):** UDP Peer Discovery & Online Status (`src/discovery.py`, `src/peers.py`, `src/config.py`), TCP File Transfer (`src/filetransfer.py`), UDP Wireshark Analysis
+- **Nguyễn Việt Long (Student ID: 25120096):** Application-Layer Protocol & Stream Framing (`src/protocol.py`), Multi-Peer TCP Chat (`src/chat.py`), TCP Wireshark Analysis
+- **Tạ Tấn Long (Student ID: 25120097):** Console UI (`src/ui.py`), Command Dispatcher (`src/commands.py`), Entry Point & Integration (`lanchat.py`), Test Plan & Report Compilation
 
 ---
 
@@ -69,12 +69,12 @@ To match each transport protocol to its strengths, LanChat splits communication 
 
 | Thread | Owner | Waits For | Responsibility |
 | --- | --- | --- | --- |
-| `Main` | TL | Keyboard input (`PromptSession.prompt()` or fallback `sys.stdin.readline()`) | Validate CLI arguments, bind sockets via managers, start daemon workers, dispatch commands/messages, guard unhandled errors, and run graceful shutdown on `/quit` or `Ctrl+C` |
-| `udp-bcast` | VHL | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|username\|tcp_port\|status` datagrams via UDP |
-| `udp-listen` | VHL | `recvfrom(1024)` (`1.0 s` timeout) | Receive `HELLO` datagrams, ignore self-broadcasts, refresh `PeerTable`, and expire peers silent for `>= 10.0 s` |
-| `tcp-accept` | VL | `accept()` (`1.0 s` timeout) | Accept incoming TCP connections and spawn per-connection receiver threads |
-| `tcp-recv-*` / `tcp-chat-*` | VL | `recv_line()` on TCP socket | Read and dispatch `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
-| `file-send-<filename>` | VHL | File read & TCP `sendall()` | Stream file chunks over an isolated TCP connection without blocking interactive chat |
+| `Main` | Tấn Long | Keyboard input (`PromptSession.prompt()` or fallback `sys.stdin.readline()`) | Validate CLI arguments, bind sockets via managers, start daemon workers, dispatch commands/messages, guard unhandled errors, and run graceful shutdown on `/quit` or `Ctrl+C` |
+| `udp-bcast` | Văn Hoàng Long | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|username\|tcp_port\|status` datagrams via UDP |
+| `udp-listen` | Văn Hoàng Long | `recvfrom(1024)` (`1.0 s` timeout) | Receive `HELLO` datagrams, ignore self-broadcasts, refresh `PeerTable`, and expire peers silent for `>= 10.0 s` |
+| `tcp-accept` | Việt Long | `accept()` (`1.0 s` timeout) | Accept incoming TCP connections and spawn per-connection receiver threads |
+| `tcp-recv-*` / `tcp-chat-*` | Việt Long | `recv_line()` on TCP socket | Read and dispatch `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
+| `file-send-<filename>` | Văn Hoàng Long | File read & TCP `sendall()` | Stream file chunks over an isolated TCP connection without blocking interactive chat |
 
 ### 2.3 Synchronization & Deadlock Prevention
 
@@ -102,11 +102,11 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 
 **Exact Framing Readers:**
 - `recv_line(sock, max_bytes=4096)` reads **one byte at a time** until `\n` (stripping trailing `\r\n` and rejecting oversized headers > 4096 bytes), guaranteeing that binary `FILE` bytes following the header remain unread in the kernel buffer.
-- `recv_exact(sock, length)` loops `sock.recv(length - len(chunks))` until all `length` bytes arrive or raises `EOFError` on premature disconnect.
+- `recv_exact(sock, length)` loops `sock.recv(length - len(chunks))` until all `length` bytes arrive or raises `EOFError` on premature disconnect (while `FileTransferManager.receive_file()` streams large files in bounded `64 KB` chunks to avoid buffering the entire payload in memory and to check `stop_event` between chunks).
 
 ---
 
-## 4. Peer Discovery & Online Status (VHL)
+## 4. Peer Discovery & Online Status (Văn Hoàng Long)
 
 `DiscoveryManager` (`src/discovery.py`) creates two UDP sockets inside `__init__` so port-binding issues surface immediately:
 
@@ -116,7 +116,7 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 
 ---
 
-## 5. Multi-Peer TCP Chat (VL)
+## 5. Multi-Peer TCP Chat (Việt Long)
 
 `ChatManager` (`src/chat.py`) listens on `--port` (`listen(16)`, `TCP_ACCEPT_TIMEOUT = 1.0 s`) and maintains persistent connections for multiple peers simultaneously:
 
@@ -126,17 +126,17 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 
 ---
 
-## 6. Non-Blocking TCP File Transfer (VHL)
+## 6. Non-Blocking TCP File Transfer (Văn Hoàng Long)
 
 `FileTransferManager` (`src/filetransfer.py`) isolates file transfers from chat connections so large transfers never block interactive messages:
 
 - **Sender (`send_file`):** Validates file existence, regular-file status, readability, and wire-header safety synchronously on the calling thread, then spawns a daemon `file-send-<filename>` thread that opens a dedicated TCP connection (`TCP_CONNECT_TIMEOUT = 5.0 s`, `TCP_IO_TIMEOUT = 30.0 s`), transmits `FILE|<sender>|<filename>|<size>\n`, and streams `64 KB` (`65536`-byte) chunks while emitting progress via `ConsoleUI.show_progress()` every `10%` and at `100%  Done.` (including 0-byte files).
-- **Receiver (`receive_file`):** Invoked by `ChatManager._recv_loop()` when a `FILE` header arrives. `sanitize_filename()` strips directory paths (`..`, `/`, `\`) to prevent path traversal outside `downloads/`. `_open_unique_file()` uses exclusive creation (`"xb"`) under `self._lock` to generate `name (1).ext`, `name (2).ext`, ... on collisions.
+- **Receiver (`receive_file`):** Invoked by `ChatManager._recv_loop()` when a `FILE` header arrives. `sanitize_filename()` strips directory paths (`..`, `/`, `\`) to prevent path traversal outside `downloads/`. `_open_unique_file()` uses exclusive creation (`"xb"`) under `self._lock` to generate `name (1).ext`, `name (2).ext`, ... on collisions, and streams incoming payload data in bounded `64 KB` chunks while checking `stop_event` between reads.
 - **Partial-file cleanup:** On `EOFError`, timeout, cancellation (`stop_event`), or size mismatch, the file handle is closed **before** calling `saved_path.unlink(missing_ok=True)` (required on Windows to avoid `PermissionError`), ensuring corrupted partial files are never left in `downloads/`.
 
 ---
 
-## 7. Console UI, Command Routing & Integration (TL)
+## 7. Console UI, Command Routing & Integration (Tấn Long)
 
 ### 7.1 Non-Blocking Console UI (`src/ui.py`)
 

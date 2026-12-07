@@ -8,7 +8,7 @@
 | **Multiple instances on 1 PC (Offline)** | Same as above with `--bcast 127.255.255.255` (or automatic fallback) | Broadcasts over loopback `127.255.255.255:9999` without an active Wi-Fi/LAN gateway. |
 | **2+ computers on same LAN/Wi-Fi** | `python lanchat.py --name Quan` (PC 1)<br>`python lanchat.py --name Minh` (PC 2) | Allow Python through Windows Defender Firewall (`UDP 9999` + `TCP 5000`) on Private/Public profiles. |
 
-## 1. Peer Discovery & Online Status (`VHL`)
+## 1. Peer Discovery & Online Status (Văn Hoàng Long)
 
 | ID | Scenario | Steps | Expected Result |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@
 | D-04 | Peer timeout (10 s) | Kill or `/quit` Peer B; wait 10 s on Peer A. | Peer A prints `[*] B (<ip>) went offline` and removes B from `/list`. |
 | D-05 | Malformed UDP datagram | Send `GARBAGE\|123` to UDP port `9999` via `nc -u` or Python. | Listener ignores packet silently without crashing. |
 
-## 2. File Transfer (`VHL`)
+## 2. File Transfer (Văn Hoàng Long)
 
 | ID | Scenario | Steps | Expected Result |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@
 | F-04 | Missing file error | Run `/send nonexistent.pdf`. | Prints `[!] File not found: ...`; app stays running. |
 | F-05 | Interrupted transfer cleanup | Close receiver or kill sender mid-transfer on a large file. | Receiver deletes partial file from `downloads/` and prints an error notice. |
 
-## 3. TCP Chat & Multi-Peer Switching (`VL`)
+## 3. TCP Chat & Multi-Peer Switching (Việt Long)
 
 | ID | Scenario | Steps | Expected Result |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@
 | C-02 | Unread notifications & switch | Bob runs `/chat Alice`, then Charlie runs `/chat Bob` and sends 2 messages; Bob then runs `/chat Charlie` and later `/chat Alice`. | Bob sees `(1 unread)` and `(2 unread)` notices without mixing Charlie's text into Alice's view; `/chat Charlie` resets unread and replays history. |
 | C-03 | Peer disconnect / offline connect | Run `/chat UnknownUser` and `/chat` to a closed/killed peer mid-conversation; send invalid `BROKEN\|x` over TCP (`nc`). | Displays clean error/disconnect notice and keeps the prompt responsive without crashing. |
 
-## 4. Console UI & Integration (`TL`)
+## 4. Console UI & Integration (Tấn Long)
 
 | ID | Scenario | Steps | Expected Result |
 | --- | --- | --- | --- |

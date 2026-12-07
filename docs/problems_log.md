@@ -1,6 +1,6 @@
 # Problems Faced and Solutions Log
 
-## 1. Peer Discovery & File Transfer (VHL)
+## 1. Peer Discovery & File Transfer (Văn Hoàng Long)
 
 | # | Problem | Root Cause | Solution |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | 6 | **Fixed (overwritten in `src/protocol.py` & `tests/test_protocol.py`)**: Initial `protocol.py` lacked `<status>` in `HELLO`, included an unused optional `tcp_port` field in `FILE`, and lacked `recv_line()`. | Early draft did not match the assignment brief (`HELLO\|name\|tcp_port\|status`) or TCP binary header framing needs. | Overwrote `src/protocol.py` and `tests/test_protocol.py` cleanly with strict 4-field `HELLO`, 4-field `FILE`, and `recv_line()`, removing unused aliases. |
 | 7 | **Fixed (overwritten in `lanchat.py`)**: Entry point imported `commands`, `ui`, and non-existent `mocks` instead of `src.*` modules. | Initial stub was written before `src/` package modules existed. | Updated `lanchat.py` to import `ChatManager`, `CommandDispatcher`, `DiscoveryManager`, `ConsoleUI`, and constants from `src.*`. |
 
-## 2. TCP Chat & Protocol (VL)
+## 2. TCP Chat & Protocol (Việt Long)
 
 | # | Problem | Root Cause | Solution |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@
 | 3 | Sending a message containing `\n` or `\r` risked dropping a healthy TCP chat connection. | Building the `MSG` wire line inside the same `try` block as `sendall()` triggered `_drop_socket()` on `ValueError`. | Validated `build_msg()` before `sendall()` so invalid local input shows an error without closing the socket. |
 | 4 | Calling `ConsoleUI` output methods while holding `ChatManager._lock` could deadlock with UI threads. | Lock-order inversion between `ChatManager._lock` and `ConsoleUI._lock`. | Snapshot state under `self._lock` and release it before invoking `self.ui.*` or blocking socket calls. |
 
-## 3. Console UI & Integration (TL)
+## 3. Console UI & Integration (Tấn Long)
 
 | # | Problem | Root Cause | Solution |
 | --- | --- | --- | --- |

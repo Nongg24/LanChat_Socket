@@ -1,4 +1,4 @@
-"""TCP chat manager (owned by VL) integrated with VHL's FileTransferManager."""
+"""TCP chat manager (owned by Việt Long) integrated with Văn Hoàng Long's FileTransferManager."""
 
 from __future__ import annotations
 
