@@ -1,5 +1,13 @@
 # Manual Test Plan
 
+## 0. Setup & Environment Matrix
+
+| Mode | Command / Configuration | Network / Firewall Notes |
+| --- | --- | --- |
+| **Multiple instances on 1 PC (LAN/Wi-Fi)** | `python lanchat.py --name Alice --port 5001`<br>`python lanchat.py --name Bob --port 5002`<br>`python lanchat.py --name Charlie --port 5003` | Distinct `--name` and `--port` per terminal; all share UDP `9999` via `SO_REUSEADDR`. |
+| **Multiple instances on 1 PC (Offline)** | Same as above with `--bcast 127.255.255.255` (or automatic fallback) | Broadcasts over loopback `127.255.255.255:9999` without an active Wi-Fi/LAN gateway. |
+| **2+ computers on same LAN/Wi-Fi** | `python lanchat.py --name Quan` (PC 1)<br>`python lanchat.py --name Minh` (PC 2) | Allow Python through Windows Defender Firewall (`UDP 9999` + `TCP 5000`) on Private/Public profiles. |
+
 ## 1. Peer Discovery & Online Status (`VHL`)
 
 | ID | Scenario | Steps | Expected Result |
@@ -28,9 +36,13 @@
 | C-02 | Unread notifications & switch | Bob runs `/chat Alice`, then Charlie runs `/chat Bob` and sends 2 messages; Bob then runs `/chat Charlie` and later `/chat Alice`. | Bob sees `(1 unread)` and `(2 unread)` notices without mixing Charlie's text into Alice's view; `/chat Charlie` resets unread and replays history. |
 | C-03 | Peer disconnect / offline connect | Run `/chat UnknownUser` and `/chat` to a closed/killed peer mid-conversation; send invalid `BROKEN\|x` over TCP (`nc`). | Displays clean error/disconnect notice and keeps the prompt responsive without crashing. |
 
-## 4. Console UI & Integration (`[TODO - TL]`)
+## 4. Console UI & Integration (`TL`)
 
 | ID | Scenario | Steps | Expected Result |
 | --- | --- | --- | --- |
-| U-01 | Typing while receiving | `[TODO - TL: Type half a message without pressing Enter while peer sends messages and files.]` | Incoming lines appear above `> <typed text>` without losing typed characters. |
-| U-02 | Shutdown (`/quit` & `Ctrl+C`) | `[TODO - TL: Exit cleanly using both /quit and Ctrl+C.]` | All sockets/threads shut down cleanly and prints `[*] Bye!`. |
+| U-01 | Typing while chat messages & discovery notices arrive | Open Alice & Bob; Alice runs `/chat Bob`, types `hello my fri` **without pressing Enter** while Bob sends 2 messages and Charlie joins/changes `/status away`. | Incoming `[Bob] ...` and `[*] Charlie ...` lines appear above `> hello my fri`; finishing `end` + Enter sends the intact `"hello my friend"`. |
+| U-02 | Typing while file transfer progress updates arrive | During a multi-MB `/send` transfer, type half a message on the sender console without pressing Enter while `10% .. 100%  Done.` updates print. | Progress updates appear cleanly above the prompt without breaking or losing typed characters. |
+| U-03 | Command dispatcher & invalid input handling | Run `/help`, `/status busy`, `/chat` (no arg), `/send` (no arg), `/send "path with spaces.txt"`, `/unknown`, and plain text before `/chat`. | `/help` prints all 8 commands; invalid/missing args print usage/error hints; quoted `/send` strips quotes; app stays responsive without crashing. |
+| U-04 | CLI validation & fail-fast port conflict | Launch `python lanchat.py --name "a\|b"`, `--port 0`, `--bcast bad`, and a second instance reusing `--port 5001`. | CLI parser rejects invalid flags before startup; duplicate TCP port fails fast with `[!] Network startup failed ...` and exit code `1`. |
+| U-05 | Graceful shutdown (`/quit` & `Ctrl+C`) | Exit one peer with `/quit` and another with `Ctrl+C` while an active chat is open. | Peer receives `BYE` notice (`<name> left the chat.`), `stop_event` stops background threads, sockets close cleanly, and console prints `[*] Bye!`. |
+| U-06 | Full end-to-end integration (1 PC & 2+ LAN PCs) | Run full workflow (discovery -> `/list` -> `/status` -> `/chat` -> unread switch -> `/send` + concurrent chat -> `/leave` -> `/quit`) across 3 terminals on 1 PC and across 2+ LAN machines. | All features interoperate cleanly without deadlocks, garbled lines, or unhandled exceptions. |
