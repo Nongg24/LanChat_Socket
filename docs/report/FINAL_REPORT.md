@@ -69,23 +69,22 @@ To match each transport protocol to its strengths, LanChat splits communication 
 
 | Thread | Owner | Waits For | Responsibility |
 | --- | --- | --- | --- |
-| `Main` | Tấn Long | Keyboard input (`PromptSession.prompt()` or fallback `sys.stdin.readline()`) | Validate CLI arguments, bind sockets via managers, start daemon workers, dispatch commands/messages, guard unhandled errors, and run graceful shutdown on `/quit` or `Ctrl+C` |
-| `udp-bcast` | Văn Hoàng Long | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|username\|tcp_port\|status` datagrams via UDP |
-| `udp-listen` | Văn Hoàng Long | `recvfrom(1024)` (`1.0 s` timeout) | Receive `HELLO` datagrams, ignore self-broadcasts, refresh `PeerTable`, and expire peers silent for `>= 10.0 s` |
-| `tcp-accept` | Việt Long | `accept()` (`1.0 s` timeout) | Accept incoming TCP connections and spawn per-connection receiver threads |
-| `tcp-recv-*` / `tcp-chat-*` | Việt Long | `recv_line()` on TCP socket | Read and dispatch `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
+| `Main` | Tấn Long | Keyboard input (`PromptSession.prompt()` or fallback `sys.stdin.readline()`) | Validate CLI arguments, bind sockets via managers, start 3 daemon workers, dispatch commands/messages, guard unhandled errors, and run shutdown on `/quit` or `Ctrl+C` |
+| `broadcast_loop` | Văn Hoàng Long | `stop_event.wait(3.0)` timer | Periodically broadcast `HELLO\|username\|tcp_port\|status` datagrams via UDP |
+| `listen_loop` | Văn Hoàng Long | `recvfrom(1024)` (`1.0 s` timeout) | Receive `HELLO` datagrams, ignore self-broadcasts, refresh `PeerTable`, and expire peers silent for `>= 10.0 s` |
+| `tcp-accept` (`accept_loop`) | Việt Long | `accept()` (`1.0 s` timeout) | Accept incoming TCP connections and spawn per-connection receiver threads |
+| `tcp-recv-*` / `tcp-chat-*` (`_recv_loop`) | Việt Long | `recv_line()` on TCP socket | Read and dispatch `MSG`, `FILE`, and `BYE` frames; update per-peer histories and unread counters |
 | `file-send-<filename>` | Văn Hoàng Long | File read & TCP `sendall()` | Stream file chunks over an isolated TCP connection without blocking interactive chat |
 
 ### 2.3 Synchronization & Deadlock Prevention
 
 All shared mutable structures are protected by per-component `threading.Lock()` instances:
-- `PeerTable._lock`: protects `_peers` and `_last_order`.
-- `DiscoveryManager._lock`: protects `_status`, `_send_sock`, and warning/close flags.
-- `ChatManager._lock`: protects `_current_peer`, `_conns`, `_histories`, `_unread`, and `_sockets`.
-- `FileTransferManager._lock`: protects unique file creation (`"xb"`) in `downloads/` and `_threads`.
-- `ConsoleUI._lock`: serializes all stdout output across threads.
+- `PeerTable.lock`: protects `peers` and `last_order`.
+- `DiscoveryManager.lock`: protects `status` and `send_sock`.
+- `ChatManager.lock`: protects `current_peer`, `conns`, `histories`, `unread`, and `all_sockets`.
+- `ConsoleUI.lock`: serializes all stdout output across threads.
 
-**Lock-ordering rule:** Every manager computes notices or snapshots state inside its own lock and **releases the lock before calling `ConsoleUI` or executing blocking socket I/O**, eliminating lock-order inversion deadlocks with `ConsoleUI._lock`.
+**Lock-ordering rule:** Every manager computes notices or snapshots state inside its own lock and **releases the lock before calling `ConsoleUI` or executing blocking socket I/O**, eliminating lock-order inversion deadlocks with `ConsoleUI.lock`.
 
 ---
 
@@ -101,8 +100,8 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 | `BYE` | TCP | `BYE\|<username>\n` | Graceful chat exit / shutdown signal |
 
 **Exact Framing Readers:**
-- `recv_line(sock, max_bytes=4096)` reads **one byte at a time** until `\n` (stripping trailing `\r\n` and rejecting oversized headers > 4096 bytes), guaranteeing that binary `FILE` bytes following the header remain unread in the kernel buffer.
-- `recv_exact(sock, length)` loops `sock.recv(length - len(chunks))` until all `length` bytes arrive or raises `EOFError` on premature disconnect (while `FileTransferManager.receive_file()` streams large files in bounded `64 KB` chunks to avoid buffering the entire payload in memory and to check `stop_event` between chunks).
+- `recv_line(sock, max_bytes=4096)` reads **one byte at a time** until `\n` (stripping trailing `\r`, decoding UTF-8, and rejecting oversized headers > 4096 bytes), guaranteeing that binary `FILE` bytes following the header remain unread in the kernel buffer.
+- `recv_exact(sock, length)` loops `sock.recv(length - len(data))` until all `length` bytes arrive or raises `EOFError` on premature disconnect (while `FileTransferManager.receive_file()` streams large files in bounded `64 KB` chunks via `recv_exact()` and checks `stop_event` between chunks).
 
 ---
 
@@ -110,19 +109,19 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 
 `DiscoveryManager` (`src/discovery.py`) creates two UDP sockets inside `__init__` so port-binding issues surface immediately:
 
-1. **Listener (`_listen_sock`):** Sets `SO_REUSEADDR = 1` (and `SO_REUSEPORT = 1` where supported) **before** `bind(("", 9999))` so multiple local instances on the same PC can share UDP `9999`. A `1.0 s` timeout wakes `listen_loop()` regularly to expire timed-out peers (`PEER_TIMEOUT = 10.0 s`) and check `stop_event`. Windows `ConnectionResetError` (`WinError 10054`) from ICMP Port Unreachable is caught so discovery never stops.
-2. **Sender (`_send_sock`):** Broadcasts every `3.0 s` (`BROADCAST_INTERVAL`) and immediately upon `/status <online|away>`. If `255.255.255.255` fails with `OSError` (e.g., offline laptop with no default gateway), `send_presence()` automatically falls back to `127.255.255.255` and notifies the user once.
-3. **Peer Directory (`src/peers.py`):** `PeerTable` filters out self-broadcasts (`username == self.name and tcp_port == self.tcp_port`), emits `is now online`, `is now <status>`, and `went offline` notices, and snapshots sorted peer keys in `_last_order` so `/chat <number>` matches the most recent `/list` output.
+1. **Listener (`listen_sock`):** Sets `SO_REUSEADDR = 1` (and `SO_REUSEPORT = 1` where supported) **before** `bind(("", 9999))` so multiple local instances on the same PC can share UDP `9999`. A `1.0 s` timeout wakes `listen_loop()` regularly to expire timed-out peers (`PEER_TIMEOUT = 10.0 s`) and check `stop_event`. Windows `ConnectionResetError` (`WinError 10054`) from ICMP Port Unreachable is caught so discovery never stops.
+2. **Sender (`send_sock`):** Broadcasts every `3.0 s` (`BROADCAST_INTERVAL`) and immediately upon `/status <online|away>` to `(self.bcast_addr, self.udp_port)` (pass `--bcast 127.255.255.255` when testing offline on a single host).
+3. **Peer Directory (`src/peers.py`):** `PeerTable` filters out self-broadcasts (`username == self.name and tcp_port == self.tcp_port`), emits `is now online`, `is now <status>`, and `went offline` notices, and snapshots sorted peer keys in `last_order` so `/chat <number>` matches the most recent `/list` output.
 
 ---
 
 ## 5. Multi-Peer TCP Chat (Việt Long)
 
-`ChatManager` (`src/chat.py`) listens on `--port` (`listen(16)`, `TCP_ACCEPT_TIMEOUT = 1.0 s`) and maintains persistent connections for multiple peers simultaneously:
+`ChatManager` (`src/chat.py`) listens on `--port` (`listen(16)`, `1.0 s` accept timeout) and maintains persistent connections for multiple peers simultaneously:
 
-- **Connection reuse & view switching:** `/chat <name|number>` resolves the peer via `DiscoveryManager.get_peer()`. If a socket already exists in `_conns[peer_key]`, `open_chat()` switches `_current_peer` without opening a duplicate TCP connection; otherwise it connects (`TCP_CONNECT_TIMEOUT = 5.0 s`) and starts a daemon `tcp-chat-<peer>` receiver thread.
-- **Unread notifications & history replay:** Incoming `MSG` frames are always appended to `_histories[peer_key]`. If the user has no active partner or is chatting with that sender, the message prints immediately (`[sender] text`). If the user is chatting with someone else, `_unread[peer_key]` increments and `ConsoleUI` prints `[*] New message from <sender> (<N> unread). Type /chat <sender> to view.`. Switching to that peer clears `_unread` and replays stored history.
-- **Teardown & error recovery:** `/leave` sends `BYE|<name>\n` and closes only the active peer's socket via `shutdown(SHUT_RDWR)` + `close()`. Abrupt peer crashes raise `EOFError` / `OSError` in `_recv_loop()`, removing the socket once and printing `[*] <peer> disconnected.`. Local messages containing `\n`/`\r` fail validation in `build_msg()` before `sendall()`, preserving the healthy connection.
+- **Connection reuse & view switching:** `/chat <name|number>` resolves the peer via `DiscoveryManager.get_peer()`. If a socket already exists in `conns[key]`, `open_chat()` switches `current_peer` without opening a duplicate TCP connection; otherwise it connects (`CONNECT_TIMEOUT = 5.0 s`) and starts a daemon `tcp-chat-<peer>` receiver thread.
+- **Unread notifications & history replay:** Incoming `MSG` frames are always appended to `histories[key]`. If `current_peer` is `None` or matches that sender, the message prints immediately (`[sender] text`). If the user is chatting with someone else, `unread[key]` increments and `ConsoleUI` prints `[*] New message from <sender> (<N> unread). Type /chat <sender> to view.`. Switching to that peer clears `unread` and replays stored history.
+- **Teardown & error recovery:** `/leave` sends `BYE|<name>\n` and closes only the active peer's socket via `_close_sock()` (`shutdown(SHUT_RDWR)` + `close()`). Abrupt peer crashes raise `EOFError` / `OSError` in `_recv_loop()`, removing the socket once via `_remove_conn()` and printing `[*] <peer> disconnected.`. Local messages containing `\n`/`\r` fail validation in `build_msg()` before `sendall()`, preserving the healthy connection.
 
 ---
 
@@ -130,9 +129,9 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 
 `FileTransferManager` (`src/filetransfer.py`) isolates file transfers from chat connections so large transfers never block interactive messages:
 
-- **Sender (`send_file`):** Validates file existence, regular-file status, readability, and wire-header safety synchronously on the calling thread, then spawns a daemon `file-send-<filename>` thread that opens a dedicated TCP connection (`TCP_CONNECT_TIMEOUT = 5.0 s`, `TCP_IO_TIMEOUT = 30.0 s`), transmits `FILE|<sender>|<filename>|<size>\n`, and streams `64 KB` (`65536`-byte) chunks while emitting progress via `ConsoleUI.show_progress()` every `10%` and at `100%  Done.` (including 0-byte files).
-- **Receiver (`receive_file`):** Invoked by `ChatManager._recv_loop()` when a `FILE` header arrives. `sanitize_filename()` strips directory paths (`..`, `/`, `\`) to prevent path traversal outside `downloads/`. `_open_unique_file()` uses exclusive creation (`"xb"`) under `self._lock` to generate `name (1).ext`, `name (2).ext`, ... on collisions, and streams incoming payload data in bounded `64 KB` chunks while checking `stop_event` between reads.
-- **Partial-file cleanup:** On `EOFError`, timeout, cancellation (`stop_event`), or size mismatch, the file handle is closed **before** calling `saved_path.unlink(missing_ok=True)` (required on Windows to avoid `PermissionError`), ensuring corrupted partial files are never left in `downloads/`.
+- **Sender (`send_file`):** Validates `os.path.isfile()` and builds the `FILE|<sender>|<filename>|<size>\n` header on the calling thread, then spawns a daemon `file-send-<filename>` thread (`_send_worker`) that opens a dedicated TCP connection (`CONNECT_TIMEOUT = 5.0 s`), transmits the header, and streams `64 KB` (`65536`-byte) chunks while emitting progress via `ConsoleUI.show_progress()` every `10%` and at `100%  Done.` (including 0-byte files).
+- **Receiver (`receive_file`):** Invoked by `ChatManager._recv_loop()` when a `FILE` header arrives. Extracts only `os.path.basename(...)` (rejecting empty, `.`, or `..` names) to prevent path traversal outside `downloads/`, opens `downloads/<filename>` inside `with open(save_path, "wb") as f:`, and streams payload bytes in bounded `64 KB` chunks via `recv_exact()` while checking `stop_event` between reads.
+- **Partial-file cleanup:** On `EOFError`, `OSError`, `ValueError`, or cancellation (`stop_event`), the `with` block closes the file handle **before** calling `os.remove(save_path)` (required on Windows to avoid `PermissionError`), ensuring corrupted partial files are never left in `downloads/`.
 
 ---
 
@@ -140,17 +139,17 @@ TCP exposes a continuous byte stream with no message boundaries—multiple frame
 
 ### 7.1 Non-Blocking Console UI (`src/ui.py`)
 
-Because a console application shares a single stdout stream across threads, `ConsoleUI` uses `prompt_toolkit.PromptSession` inside `with patch_stdout():` (selected over manual key-by-key redraw in `option_b_manual_redraw.py` for full line-editing, Unicode, and cross-platform support):
+Because a console application shares a single stdout stream across threads, `ConsoleUI` uses `prompt_toolkit.PromptSession` inside `with patch_stdout():`:
 
 - When a background thread prints a chat message, discovery notice, or file progress line while the user is mid-sentence at `> `, `patch_stdout()` erases the active prompt line, outputs the incoming line above it, and redraws `> <half-typed text>` intact.
-- `ConsoleUI._lock` serializes `show_message()`, `show_system()`, `show_chat()`, `show_error()`, and `show_progress()` so concurrent threads never interleave characters.
+- `ConsoleUI.lock` serializes `show_message()`, `show_system()`, `show_chat()`, `show_error()`, and `show_progress()` so concurrent threads never interleave characters.
 - `_get_session()` initializes `PromptSession()` lazily only when stdin/stdout are TTYs (and accepts an injectable `session`), falling back cleanly to `sys.stdin.readline()` in non-interactive or headless test environments without raising `NoConsoleScreenBufferError`.
 - `_handle_line()` wraps command execution in a global `try...except Exception` guard so handler errors display `[!] Error: ...` without exiting the REPL.
 
 ### 7.2 Command Dispatcher (`src/commands.py`) & Entry Point (`lanchat.py`)
 
 - `CommandDispatcher.dispatch(text)` routes plain text to `ChatManager.send_message()` and parses `/list`, `/chat <name|number>`, `/send <file>` (stripping surrounding `"` or `'` quotes), `/leave`, `/status <online|away>`, `/help`, and `/quit`, showing concise usage/help messages on invalid commands.
-- `lanchat.py` validates `--name` (non-empty, no `|`, `\r`, `\n`), `--port` (`1..65535`), and `--bcast` (valid IPv4) via `parse_args()`; binds sockets synchronously before starting `udp-bcast`, `udp-listen`, and `tcp-accept` daemon workers wrapped in `_run_worker()`; and handles `/quit`, `EOFError`, and `Ctrl+C` (`KeyboardInterrupt`) in a unified `finally:` block (`ui.stop()`, `stop_event.set()`, `safe_shutdown(chat, ui)`, `safe_shutdown(discovery, ui)`, thread joins, and `[*] Bye!`).
+- `lanchat.py` validates `--name` (non-empty, no `|`, `\r`, `\n`) and `--port` (`1..65535`) via `parse_args()`; binds sockets synchronously before starting `broadcast_loop`, `listen_loop`, and `accept_loop` daemon threads; and handles `/quit`, `EOFError`, and `Ctrl+C` (`KeyboardInterrupt`) in a unified `finally:` block (`ui.stop()`, `stop_event.set()`, `chat.shutdown()`, `discovery.shutdown()`, and `[*] Bye!`).
 
 ---
 
@@ -166,7 +165,7 @@ Detailed capture procedures and packet-level explanations are maintained in [doc
 ### 8.2 TCP Three-Way Handshake & Chat Framing (`tcp.port == 5002`)
 
 - Running `/chat Bob` triggers `[SYN]` -> `[SYN, ACK]` -> `[ACK]` between Alice's ephemeral port and Bob's listening port `5002` (with MSS and Window Scale options).
-- Sending `Hello Bob` transmits `MSG|Alice|Hello Bob\n` (`20` bytes) in `[PSH, ACK]`, advancing `Ack` by `20`. Switching chats reuses the `ESTABLISHED` socket in `_conns` without another handshake, and `/leave` sends `BYE|Alice\n` followed by `[FIN, ACK]` teardown.
+- Sending `Hello Bob` transmits `MSG|Alice|Hello Bob\n` (`20` bytes) in `[PSH, ACK]`, advancing `Ack` by `20`. Switching chats reuses the `ESTABLISHED` socket in `conns` without another handshake, and `/leave` sends `BYE|Alice\n` followed by `[FIN, ACK]` teardown.
 - *Screenshot slot:* `docs/wireshark/tcp_three_way_handshake.png` *(capture on LAN/Loopback before final PDF export)*.
 
 ---
@@ -175,11 +174,11 @@ Detailed capture procedures and packet-level explanations are maintained in [doc
 
 Full per-module tables are recorded in [docs/problems_log.md](../problems_log.md). Key cross-cutting engineering fixes included:
 
-1. **Multi-instance UDP port sharing (`WinError 10048`):** Enabled `SO_REUSEADDR` (and `SO_REUSEPORT` where supported) before `bind(("", 9999))`, plus offline fallback to `127.255.255.255` and `ConnectionResetError` (`WinError 10054`) tolerance on Windows.
-2. **Binary over-read on TCP `FILE` headers:** Replaced buffered reads with byte-by-byte `recv_line()` so binary payloads immediately following `\n` stay untouched, and closed open file handles before `unlink()` on Windows partial-file cleanup.
-3. **Multi-peer socket retention & teardown:** Cached per-peer sockets in `ChatManager._conns` so switching chats keeps background conversations alive, and used `shutdown(SHUT_RDWR)` before `close()` so blocked `recv()` threads exit immediately.
+1. **Multi-instance UDP port sharing (`WinError 10048`):** Enabled `SO_REUSEADDR` (and `SO_REUSEPORT` where supported) before `bind(("", 9999))`, plus `--bcast 127.255.255.255` loopback support and `ConnectionResetError` (`WinError 10054`) tolerance on Windows.
+2. **Binary over-read on TCP `FILE` headers:** Replaced buffered reads with byte-by-byte `recv_line()` so binary payloads immediately following `\n` stay untouched, used `recv_exact()` for chunks, and closed the file via `with open(...)` before `os.remove()` on Windows partial-file cleanup.
+3. **Multi-peer socket retention & teardown:** Cached per-peer sockets in `ChatManager.conns` so switching chats keeps background conversations alive, and used `shutdown(SHUT_RDWR)` before `close()` so blocked `recv()` threads exit immediately.
 4. **Lock-ordering deadlocks:** Standardized lock release before `ConsoleUI` output or blocking I/O across all modules.
-5. **Non-blocking console UI & headless portability:** Used `prompt_toolkit` (`PromptSession` + `patch_stdout()`) with `ConsoleUI._lock`, quote stripping for Windows `/send` paths, lazy `PromptSession` initialization with `stdin.readline()` fallback, and global exception guards in `ConsoleUI` and `lanchat.py`.
+5. **Non-blocking console UI & headless portability:** Used `prompt_toolkit` (`PromptSession` + `patch_stdout()`) with `ConsoleUI.lock`, quote stripping for Windows `/send` paths, lazy `PromptSession` initialization with `stdin.readline()` fallback, and global exception guards in `ConsoleUI`.
 
 ---
 
@@ -187,18 +186,18 @@ Full per-module tables are recorded in [docs/problems_log.md](../problems_log.md
 
 See [docs/TEST_REPORT.md](../TEST_REPORT.md) and [tests/manual_test_plan.md](../../tests/manual_test_plan.md) for the complete test matrix and results:
 
-- **Automated Test Suite (`python -m pytest -v` on Windows, Python 3.14.2, pytest 9.2.0):**
-  - `tests/test_protocol.py`: **26 passed**
-  - `tests/test_discovery.py`: **7 passed**
-  - `tests/test_filetransfer.py`: **11 passed**
-  - `tests/test_chat.py`: **8 passed**
-  - `tests/test_ui_and_commands.py`: **8 passed**
-  - **Total:** **60 passed (0 failed)**
-- **Multi-Instance Subprocess Verification (`lanchat.py`):** Verified 3 concurrent localhost instances (`Alice :5001`, `Bob :5002`, `Charlie :5003`) across discovery, `/status`, malformed UDP tolerance, `/chat <number>`, unread counters & history replay, `/leave`, 2 MB concurrent file transfer with SHA-256 verification and `(1)` collision naming, CLI/command error handling, and `/quit` clean exit (`[*] Bye!`).
+- **Automated Test Suite (`python -m pytest -v`):**
+  - `tests/test_protocol.py`: **8 passed**
+  - `tests/test_discovery.py`: **3 passed**
+  - `tests/test_filetransfer.py`: **4 passed**
+  - `tests/test_chat.py`: **4 passed**
+  - `tests/test_ui_and_commands.py`: **5 passed**
+  - **Total:** **24 passed (0 failed)**
+- **Multi-Instance Subprocess Verification (`lanchat.py`):** Verified 3 concurrent localhost instances (`Alice :5001`, `Bob :5002`, `Charlie :5003`) across discovery, `/status`, malformed UDP tolerance, `/chat <number>`, unread counters & history replay, `/leave`, 2 MB concurrent file transfer, CLI/command error handling, and `/quit` clean exit (`[*] Bye!`).
 - **Remaining physical checks:** Multi-machine LAN/Wi-Fi run (`D-02` / `U-06` across 2 physical PCs) and attaching the 2 Wireshark `.png` captures in `docs/wireshark/`.
 
 ---
 
 ## 11. Conclusion
 
-LanChat_Socket meets all functional and technical requirements of the project brief: automatic UDP peer discovery and status tracking, reliable multi-peer TCP chat with unread notifications, concurrent non-blocking TCP file transfers with progress and partial-file cleanup, a responsive console UI that preserves typed input during background activity, and clean error handling verified by 60 automated tests and multi-process end-to-end execution.
+LanChat_Socket meets all functional and technical requirements of the project brief: automatic UDP peer discovery and status tracking, reliable multi-peer TCP chat with unread notifications, concurrent non-blocking TCP file transfers with progress and partial-file cleanup, a responsive console UI that preserves typed input during background activity, and clean error handling verified by 24 automated tests and multi-process end-to-end execution.

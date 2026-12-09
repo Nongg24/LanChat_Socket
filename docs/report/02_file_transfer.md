@@ -20,20 +20,18 @@ To prevent this:
    FILE|<sender>|<filename>|<size_in_bytes>\n<raw file bytes>
    ```
 2. On the receiving side, `protocol.recv_line(sock, max_bytes=4096)` reads **one byte at a time** until `\n`, leaving every byte of the file payload intact in the OS socket receive buffer.
-3. `FileTransferManager.receive_file()` then loops on `sock.recv(min(65536, expected_size - received))` until either `expected_size` bytes are written or `recv()` returns `b""` (unexpected EOF).
+3. `FileTransferManager.receive_file()` then loops on `protocol.recv_exact(sock, min(65536, size - received))` until all `size` bytes are written (or raises `EOFError` on unexpected disconnect).
 
 ## 2.3 Progress Reporting & Safe Disk Storage
 
-- **Progress Indicator**: `send_file()` tracks cumulative bytes sent (`sent`) and emits `ui.show_progress("<filename> (<human_size>)", percent, done=...)` at configurable percentage steps (`PROGRESS_STEP_PERCENT = 10%`) and unconditionally at `100%` (`done=True`), including for 0-byte empty files.
-- **Path Traversal Sanitization**: `sanitize_filename()` normalizes `\` to `/`, extracts only the final path component (`posixpath.basename`), and rejects `.`, `..`, `|`, and control characters so a malicious header like `../../evil.exe` cannot write outside `downloads/`.
-- **Atomic Collision Handling**: `_open_unique_file()` opens the target path under `self._lock` with exclusive-create mode (`"xb"`), automatically incrementing `name (1).ext`, `name (2).ext`, ... when a file with the same name already exists.
-- **Size Verification**: After flushing and closing the file handle, `receive_file()` checks `saved_path.stat().st_size == expected_size` before announcing completion.
+- **Progress Indicator**: `_send_worker()` tracks cumulative bytes sent (`sent`) and emits `ui.show_progress(filename, percent, done=...)` every `10%` and unconditionally at `100%` (`done=True`), including for 0-byte empty files.
+- **Path Traversal Sanitization**: `receive_file()` normalizes `\` to `/`, extracts only the final filename via `os.path.basename(...)`, and rejects empty, `.`, or `..` names so a malicious header like `../../evil.exe` cannot write outside `downloads/`.
 
 ## 2.4 Error Handling & Partial File Cleanup
 
 | Failure Scenario | Handling in `FileTransferManager` |
 | --- | --- |
-| Missing file or directory passed to `/send` | Validated synchronously before spawning a thread; displays `[!] File not found` or `[!] Not a regular file`. |
-| Recipient offline / unreachable | `connect()` timeout or `ConnectionRefusedError` is caught in the sender thread and reported via `ui.show_error()`. |
-| Peer disconnects mid-transfer | `recv()` returns `b""` before `expected_size`; receiver closes the file handle (required on Windows before unlinking), deletes the partial file (`unlink(missing_ok=True)`), and prints an error notice. |
+| Missing file passed to `/send` | Validated synchronously via `os.path.isfile()` before spawning a thread; displays `[!] File not found: ...`. |
+| Recipient offline / unreachable | `CONNECT_TIMEOUT` or `OSError` on `connect()` is caught in `_send_worker()` and reported via `ui.show_error()`. |
+| Peer disconnects mid-transfer | `recv_exact()` raises `EOFError`; `with open(save_path, "wb")` closes the file handle (required on Windows) before `os.remove(save_path)` deletes the partial file. |
 | Transfer cancelled or app shuts down | `stop_event` aborts both sender and receiver loops cleanly; receiver deletes the incomplete file. |

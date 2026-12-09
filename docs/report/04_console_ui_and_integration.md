@@ -13,15 +13,15 @@ To solve this, `ConsoleUI` (`src/ui.py`) combines two mechanisms:
    - Whenever any background thread prints while `session.prompt("> ")` is active, `patch_stdout()` automatically clears the current input line, prints the incoming message above it, and redraws `> <user's buffered input>` cleanly without losing typed characters.
    - `PromptSession` is initialized lazily inside `_get_session()` only when `sys.stdin` and `sys.stdout` are interactive TTYs (and accepts an optional injected `session` for automated tests). In headless or piped environments where no Win32 console screen buffer exists, `run_loop()` automatically falls back to `sys.stdin.readline()`, preventing `NoConsoleScreenBufferError`.
 
-2. **Thread-Safe Output Lock (`ConsoleUI._lock`) & Standardized API:**
+2. **Thread-Safe Output Lock (`ConsoleUI.lock`) & Standardized API:**
    - All modules emit output exclusively through `ConsoleUI` helper methods:
      - `show_message(text)`: raw/list output (`HELP_TEXT`, `/list` table)
      - `show_system(msg)`: `[*] <msg>` (startup banners, peer discovery, unread notices, `Bye!`)
      - `show_chat(sender, msg)`: `[<sender>] <msg>`
      - `show_error(msg)`: `[!] <msg>`
      - `show_progress(filename, percent, done=False)`: `[*] Sending <filename> ... <percent>%` (with `  Done.` at completion)
-   - Every print passes through `with self._lock:`, guaranteeing that two threads never interleave characters on the same output line.
-   - To avoid lock-order inversion deadlocks, `PeerTable`, `DiscoveryManager`, `ChatManager`, and `FileTransferManager` always release their own locks before calling any `ConsoleUI` method.
+   - Every print passes through `with self.lock:`, guaranteeing that two threads never interleave characters on the same output line.
+   - To avoid lock-order inversion deadlocks, `PeerTable`, `DiscoveryManager`, and `ChatManager` always release their own locks before calling any `ConsoleUI` method.
 
 ## 4.2 Command Routing & Application Lifecycle (`src/commands.py`, `lanchat.py`)
 
@@ -34,18 +34,18 @@ To solve this, `ConsoleUI` (`src/ui.py`) combines two mechanisms:
   - `/help` -> prints `HELP_TEXT` listing all 8 commands.
   - `/quit` -> returns `False` to exit `ConsoleUI.run_loop()` and trigger shutdown.
   - `/list` -> calls `DiscoveryManager.show_online_users()`.
-  - `/status <online|away>` -> validates the status keyword and updates `DiscoveryManager.set_status()`.
+  - `/status <online|away>` -> forwards the status keyword to `DiscoveryManager.set_status()`.
   - `/chat <name|number>` -> verifies a non-empty target and switches/connects via `ChatManager.open_chat()`.
   - `/send <file>` -> strips surrounding `"` or `'` quotes (common when dragging/pasting Windows paths) and delegates to `ChatManager.send_file()`.
   - `/leave` -> calls `ChatManager.leave_chat()`.
   - Unknown commands or missing arguments display concise usage/help messages via `ui.show_error()`.
 
-### Entry Point, Worker Supervision & Graceful Shutdown (`lanchat.py`)
+### Entry Point, Worker Threads & Graceful Shutdown (`lanchat.py`)
 
-1. **Strict CLI Validation (`parse_args()`):** Parses `--name` (required, non-empty, rejects `|`, `\r`, `\n`), `--port` (default `5000`, valid range `1..65535`), and `--bcast` (default `255.255.255.255`, validated with `ipaddress.IPv4Address`).
-2. **Fail-Fast Startup:** `DiscoveryManager` binds UDP `9999` and `ChatManager` binds TCP `--port` inside `__init__` before any worker threads start, catching `OSError` and exiting with status `1` if network initialization fails.
-3. **Daemon Worker Threads & Global Exception Guards:** Launches `udp-bcast`, `udp-listen`, and `tcp-accept` wrapped in `_run_worker()`, which catches unexpected exceptions and prints `[!] Worker '<name>' stopped unexpectedly: ...` unless `stop_event` is already set. Similarly, `ConsoleUI._handle_line()` wraps `on_input(text)` in a global `try...except Exception` guard so invalid user actions never crash the REPL.
-4. **Graceful Shutdown (`finally:`):** Exiting via `/quit`, `EOFError`, or `Ctrl+C` (`KeyboardInterrupt`) stops the UI loop (`ui.stop()`), signals `stop_event.set()`, invokes `safe_shutdown(chat, ui)` (sending `BYE` and closing TCP sockets) and `safe_shutdown(discovery, ui)` (closing UDP sockets), joins worker threads with a `1.0 s` timeout, and prints `[*] Bye!` on normal exit (`exit_code == 0`).
+1. **Strict CLI Validation (`parse_args()`):** Parses `--name` (required, non-empty, rejects `|`, `\r`, `\n`), `--port` (default `5000`, valid range `1..65535`), and `--bcast` (default `255.255.255.255`).
+2. **Fail-Fast Startup:** `DiscoveryManager` binds UDP `9999` and `ChatManager` binds TCP `--port` inside `__init__` before any worker threads start, catching startup `Exception`s and printing `[!] Error: ...`.
+3. **Daemon Worker Threads & Global Exception Guard:** Launches `discovery.broadcast_loop`, `discovery.listen_loop`, and `chat.accept_loop` as daemon threads. `ConsoleUI._handle_line()` wraps `on_input(text)` in a global `try...except Exception` guard so invalid user actions never crash the REPL.
+4. **Graceful Shutdown (`finally:`):** Exiting via `/quit`, `EOFError`, or `Ctrl+C` (`KeyboardInterrupt`) stops the UI loop (`ui.stop()`), signals `stop_event.set()`, calls `chat.shutdown()` (sending `BYE` and closing TCP sockets) and `discovery.shutdown()` (closing UDP sockets), and prints `[*] Bye!`.
 
 ## 4.3 Final Report Compilation Checklist (5–10 Pages)
 

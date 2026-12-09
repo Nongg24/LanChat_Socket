@@ -1,3 +1,5 @@
+"""Bộ điều phối lệnh (Command Dispatcher): nhận lệnh gõ từ UI và gọi hàm tương ứng."""
+
 HELP_TEXT = """Available commands:
   /list                   Show online users
   /chat <name|number>     Open a chat with the selected user
@@ -15,11 +17,12 @@ class CommandDispatcher:
         self.discovery = discovery
         self.chat = chat
 
-    def dispatch(self, text: str) -> bool:
+    def dispatch(self, text):
         text = text.strip()
         if not text:
             return True
 
+        # Không bắt đầu bằng '/' -> gửi thành tin nhắn chat
         if not text.startswith("/"):
             self.chat.send_message(text)
             return True
@@ -28,6 +31,7 @@ class CommandDispatcher:
         cmd = parts[0].lower()
         arg = parts[1].strip() if len(parts) > 1 else ""
 
+        # Thêm lệnh mới (/...) ngay tại chuỗi if/elif dưới đây
         if cmd == "/help":
             self.ui.show_message(HELP_TEXT)
         elif cmd == "/quit":
@@ -35,20 +39,14 @@ class CommandDispatcher:
         elif cmd == "/list":
             self.discovery.show_online_users()
         elif cmd == "/status":
-            status = arg.lower()
-            if status not in ("online", "away"):
-                self.ui.show_error("Usage: /status <online|away>")
-            else:
-                self.discovery.set_status(status)
+            self.discovery.set_status(arg)
         elif cmd == "/chat":
             if not arg:
                 self.ui.show_error("Usage: /chat <name|number>")
             else:
                 self.chat.open_chat(arg)
         elif cmd == "/send":
-            # Strip surrounding quotes from pasted/dragged file paths
-            if len(arg) >= 2 and arg[0] == arg[-1] and arg[0] in ('"', "'"):
-                arg = arg[1:-1].strip()
+            arg = arg.strip("\"'")
             if not arg:
                 self.ui.show_error("Usage: /send <file>")
             else:

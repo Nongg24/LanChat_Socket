@@ -29,11 +29,11 @@
 
 - **Three-Way Handshake (`[SYN]` → `[SYN, ACK]` → `[ACK]`):**
   1. When Alice executes `/chat Bob`, `ChatManager.open_chat()` calls `sock.connect(("...", 5002))`. The OS sends a TCP segment with flags `[SYN]`, `Seq=0` (relative), an ephemeral source port, destination port `5002`, initial Window size, and TCP options such as **MSS** (Maximum Segment Size, e.g., `1460` bytes on Ethernet) and **Window Scale** (`WS`).
-  2. Bob's listening socket (`ChatManager._server_sock` in `listen(16)`) replies with `[SYN, ACK]`, `Seq=0`, `Ack=1` (acknowledging Alice's SYN consumes 1 sequence number) and advertises Bob's MSS and Window Scale.
+  2. Bob's listening socket (`ChatManager.server_sock` in `listen(16)`) replies with `[SYN, ACK]`, `Seq=0`, `Ack=1` (acknowledging Alice's SYN consumes 1 sequence number) and advertises Bob's MSS and Window Scale.
   3. Alice completes the handshake with `[ACK]`, `Seq=1`, `Ack=1`, moving both endpoints to `ESTABLISHED` before any application bytes are transmitted.
 - **Application Data (`[PSH, ACK]`):**
   - Sending `Hello Bob` transmits `MSG|Alice|Hello Bob\n` (`20` bytes) in a `[PSH, ACK]` segment (`Len=20`). `Ack` advances by the exact payload length (`1 → 21`) on the peer's `[ACK]` response, proving reliable byte-stream delivery.
-  - Because `ChatManager` caches open connections in `_conns`, switching chats (`/chat Charlie` then `/chat Bob`) reuses the existing `ESTABLISHED` TCP socket without repeating the 3-way handshake.
+  - Because `ChatManager` caches open connections in `conns`, switching chats (`/chat Charlie` then `/chat Bob`) reuses the existing `ESTABLISHED` TCP socket without repeating the 3-way handshake.
 - **Graceful Teardown vs. Abrupt Crash:**
   - Running `/leave` or `/quit` sends `BYE|Alice\n` (`[PSH, ACK]`) followed by `sock.shutdown(SHUT_RDWR)` / `close()`, producing `[FIN, ACK]` and `[ACK]` segments that cleanly end `_recv_loop()` on the peer.
   - If a peer process crashes unexpectedly without `BYE`, the OS sends `[RST, ACK]` or EOF on the socket, which `_recv_loop()` catches as `EOFError` / `OSError` and reports as `<peer> disconnected.`.

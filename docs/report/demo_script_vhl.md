@@ -10,7 +10,7 @@
 3. Open two terminals (or two laptops on the same LAN/Wi-Fi):
    - Machine/Terminal 1 (`Quan`): `python lanchat.py --name Quan --port 5001`
    - Machine/Terminal 2 (`Minh`): `python lanchat.py --name Minh --port 5002`
-   *(If offline on a single laptop, add `--bcast 127.255.255.255` or verify automatic fallback.)*
+   *(If offline on a single laptop, pass `--bcast 127.255.255.255`.)*
 
 ---
 
@@ -41,5 +41,5 @@
    - On `Quan`, run `/send demo_slides.pdf`.
    - Immediately type and send 1–2 chat messages (`Did you get that?`, `Check page 3`) while the progress updates (`10%`, `20%`, ..., `100%  Done.`) print above the input line without blocking typing.
 3. **Verify Integrity**:
-   - Show on `Minh`'s terminal: `[*] Received 'demo_slides.pdf' (...) from Quan -> downloads\demo_slides.pdf`.
-   - Point out that `downloads/` holds the exact file size (and optionally send the same filename a second time to show `demo_slides (1).pdf` collision safety).
+   - Show on `Minh`'s terminal: `[*] Received 'demo_slides.pdf' (... bytes) from Quan -> downloads/demo_slides.pdf`.
+   - Point out that `downloads/` holds the exact file size matching the source file.

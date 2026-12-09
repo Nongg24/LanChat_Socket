@@ -1,24 +1,16 @@
-"""Shared network, discovery, and file-transfer constants for LanChat."""
+"""Các hằng số cấu hình mạng dùng chung cho LanChat."""
 
-# UDP peer discovery & presence
+# Cấu hình UDP tìm kiếm người dùng (Peer Discovery)
 DEFAULT_UDP_PORT = 9999
 DEFAULT_TCP_PORT = 5000
 DEFAULT_BROADCAST_ADDR = "255.255.255.255"
-FALLBACK_BROADCAST_ADDR = "127.255.255.255"
 
-BROADCAST_INTERVAL = 3.0
-PEER_TIMEOUT = 10.0
-UDP_LISTEN_TIMEOUT = 1.0
+BROADCAST_INTERVAL = 3.0   # Phát gói HELLO mỗi 3 giây
+PEER_TIMEOUT = 10.0        # Quá 10 giây không thấy HELLO thì coi là offline
 UDP_BUFFER_SIZE = 1024
 
-VALID_STATUSES = ("online", "away")
-DEFAULT_STATUS = "online"
-
-# TCP chat & file transfer
+# Cấu hình TCP chat và truyền file
 DOWNLOADS_DIR = "downloads"
-FILE_CHUNK_SIZE = 65536
-TCP_CONNECT_TIMEOUT = 5.0
-TCP_IO_TIMEOUT = 30.0
-TCP_ACCEPT_TIMEOUT = 1.0
-MAX_HEADER_LINE_BYTES = 4096
-PROGRESS_STEP_PERCENT = 10
+FILE_CHUNK_SIZE = 65536    # Đọc/gửi file theo từng khối 64 KB
+CONNECT_TIMEOUT = 5.0      # Timeout khi mở kết nối TCP (giây)
+MAX_LINE_BYTES = 4096      # Độ dài tối đa của 1 dòng header/tin nhắn

@@ -35,8 +35,8 @@ FILE|<sender>|<filename>|<size_in_bytes>\n<raw file bytes>
 ```
 
 - The header line is terminated by `\n` and read byte-by-byte via `src/protocol.py:recv_line()` so no binary payload bytes are over-read into a line buffer.
-- `filename` is sanitized on the receiver (`basename` only, no path traversal).
-- Exactly `<size_in_bytes>` raw bytes follow immediately on the same TCP stream; closing the socket before all bytes arrive causes the receiver to delete the partial file.
+- `filename` is reduced to its basename (`os.path.basename(...)`) on the receiver so writes stay inside `downloads/`.
+- Exactly `<size_in_bytes>` raw bytes are read via `recv_exact()` on the same TCP stream; closing the socket before all bytes arrive causes the receiver to delete the partial file.
 
 ---
 
@@ -62,12 +62,12 @@ BYE|<username>\n
 ### 4.2 Framing & Stream Reads (`src/protocol.py`)
 
 - **Why `\n` + `recv_line()` / `recv_exact()`:** TCP is an unframed byte stream, so two `MSG` frames can coalesce in one `recv()` or a single frame can split across multiple TCP segments.
-- **Header/chat lines:** `recv_line(sock, max_bytes=4096)` reads byte-by-byte until `\n` (stripping trailing `\r\n` and rejecting lines longer than `4096` bytes with `ValueError`), ensuring the next frame or binary `FILE` payload starts at the exact byte boundary.
-- **Fixed-size binary reads:** `recv_exact(sock, length)` loops `sock.recv(length - len(chunks))` until all `length` bytes arrive or raises `EOFError` if the peer closes early.
+- **Header/chat lines:** `recv_line(sock, max_bytes=4096)` reads byte-by-byte until `\n` (stripping trailing `\r` and rejecting lines longer than `4096` bytes with `ValueError`), ensuring the next frame or binary `FILE` payload starts at the exact byte boundary.
+- **Fixed-size binary reads:** `recv_exact(sock, length)` loops `sock.recv(length - len(data))` until all `length` bytes arrive or raises `EOFError` if the peer closes early.
 
 ### 4.3 Connection Lifecycle
 
-1. Peer A runs `/chat <name|number>` (if no open TCP socket is cached for that peer yet) and connects to Peer B's `tcp_port` (`TCP_CONNECT_TIMEOUT = 5.0` s). Both sides keep the TCP socket open in `ChatManager._conns` so either peer can send `MSG` frames at any time and switch views without dropping background conversations.
-2. When a peer receives a `MSG` from someone other than the active chat view, `ChatManager` appends it to that peer's history, increments its unread counter, and notifies the console.
+1. Peer A runs `/chat <name|number>` (if no open TCP socket is cached for that peer yet) and connects to Peer B's `tcp_port` (`CONNECT_TIMEOUT = 5.0` s). Both sides keep the TCP socket open in `ChatManager.conns` so either peer can send `MSG` frames at any time and switch views without dropping background conversations.
+2. When a peer receives a `MSG` from someone other than `current_peer`, `ChatManager` appends it to `histories`, increments `unread`, and notifies the console.
 3. On `/leave` or shutdown (`/quit` / `Ctrl+C`), the sender writes `BYE|<username>\n` and closes the socket cleanly. An abrupt crash without `BYE` raises `EOFError` / `OSError` in `_recv_loop()`, which removes the socket and prints `<peer> disconnected.`.
 

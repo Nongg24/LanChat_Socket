@@ -7,7 +7,7 @@
 1. Start Wireshark before launching LanChat.
 2. Select the capture interface:
    - **Two or more computers on LAN/Wi-Fi**: select your active **Wi-Fi** or **Ethernet** adapter.
-   - **Multiple instances on one PC (offline/loopback)**: select **Adapter for loopback traffic capture** (`Npcap Loopback Adapter`) and launch instances with `--bcast 127.255.255.255` (or let `DiscoveryManager` auto-fallback when offline).
+   - **Multiple instances on one PC (offline/loopback)**: select **Adapter for loopback traffic capture** (`Npcap Loopback Adapter`) and launch instances with `--bcast 127.255.255.255`.
 3. Apply the display filter:
    ```text
    udp.port == 9999

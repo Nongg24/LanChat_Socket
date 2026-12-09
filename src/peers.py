@@ -1,124 +1,93 @@
-"""Thread-safe online peer list with timeout expiration and console notices."""
-
-from __future__ import annotations
+"""Danh sách người dùng đang online, có khóa Lock và tự xóa khi quá hạn."""
 
 import threading
 import time
-from dataclasses import dataclass, field, replace
-from typing import Any, Callable, List, Optional
 
-from src.config import DEFAULT_STATUS, PEER_TIMEOUT
+from src.config import PEER_TIMEOUT
 
 
-@dataclass
 class Peer:
-    name: str
-    ip: str
-    tcp_port: int
-    status: str = DEFAULT_STATUS
-    last_seen: float = field(default_factory=time.monotonic)
+    def __init__(self, name, ip, tcp_port, status="online", last_seen=None):
+        self.name = name
+        self.ip = ip
+        self.tcp_port = int(tcp_port)
+        self.status = status
+        self.last_seen = time.monotonic() if last_seen is None else last_seen
 
 
 class PeerTable:
-    """Thread-safe directory of online peers protected by a mutex lock."""
+    def __init__(self, ui=None, timeout=PEER_TIMEOUT):
+        self.ui = ui
+        self.timeout = float(timeout)
+        self.lock = threading.Lock()
+        self.peers = {}       # key: tên viết thường -> đối tượng Peer
+        self.last_order = []  # Lưu thứ tự từ lệnh /list gần nhất để /chat <số> khớp
 
-    def __init__(
-        self,
-        ui: Any = None,
-        timeout: float = PEER_TIMEOUT,
-        time_fn: Callable[[], float] = time.monotonic,
-    ) -> None:
-        if timeout <= 0:
-            raise ValueError("timeout must be positive")
-        self._ui = ui
-        self._timeout = float(timeout)
-        self._time_fn = time_fn
-        self._lock = threading.Lock()
-        self._peers: dict[str, Peer] = {}
-        self._last_order: list[str] = []
-
-    def _notify(self, msg: str) -> None:
-        if self._ui is not None and hasattr(self._ui, "show_system"):
-            self._ui.show_system(msg)
-
-    def _sorted_items(self) -> list[tuple[str, Peer]]:
-        return sorted(self._peers.items(), key=lambda kv: (kv[1].name.lower(), kv[1].ip, kv[1].tcp_port))
-
-    def update(self, name: str, ip: str, tcp_port: int, status: str = DEFAULT_STATUS) -> bool:
-        """Add or refresh a peer and emit online/status-change notices outside the lock."""
+    def update(self, name, ip, tcp_port, status="online"):
+        """Thêm mới hoặc cập nhật peer khi nhận được gói HELLO."""
         clean_name = name.strip()
         key = clean_name.lower()
-        if not key:
-            raise ValueError("peer name must not be empty")
+        now = time.monotonic()
+        notice = None
 
-        now = self._time_fn()
-        notice: Optional[str] = None
-
-        with self._lock:
-            peer = self._peers.get(key)
+        with self.lock:
+            peer = self.peers.get(key)
             if peer is None:
-                self._peers[key] = Peer(clean_name, ip, int(tcp_port), status, now)
-                notice = f"{clean_name} ({ip}) is now online" + (f" ({status})" if status != DEFAULT_STATUS else "")
-                is_new = True
+                self.peers[key] = Peer(clean_name, ip, tcp_port, status, now)
+                notice = f"{clean_name} ({ip}) is now online"
             else:
-                old_status = peer.status
-                peer.name, peer.ip, peer.tcp_port, peer.status, peer.last_seen = clean_name, ip, int(tcp_port), status, now
-                is_new = False
-                if old_status != status:
+                if peer.status != status:
                     notice = f"{clean_name} is now {status}"
+                peer.name = clean_name
+                peer.ip = ip
+                peer.tcp_port = int(tcp_port)
+                peer.status = status
+                peer.last_seen = now
 
-        if notice:
-            self._notify(notice)
-        return is_new
+        # In thông báo ngoài lock để tránh deadlock với ui.lock
+        if notice and self.ui:
+            self.ui.show_system(notice)
 
-    def remove_expired(self) -> List[Peer]:
-        """Remove peers silent for >= timeout and emit offline notices."""
-        now = self._time_fn()
-        with self._lock:
-            expired_keys = [k for k, p in self._peers.items() if now - p.last_seen >= self._timeout]
-            removed = [replace(self._peers.pop(k)) for k in expired_keys]
+    def remove_expired(self):
+        """Xóa các peer im lặng quá `timeout` giây (mặc định 10s)."""
+        now = time.monotonic()
+        with self.lock:
+            expired = [k for k, p in self.peers.items() if now - p.last_seen >= self.timeout]
+            removed = [self.peers.pop(k) for k in expired]
 
         for peer in removed:
-            self._notify(f"{peer.name} ({peer.ip}) went offline")
+            if self.ui:
+                self.ui.show_system(f"{peer.name} ({peer.ip}) went offline")
         return removed
 
-    def list_peers(self) -> List[Peer]:
+    def list_peers(self):
         self.remove_expired()
-        with self._lock:
-            items = self._sorted_items()
-            self._last_order = [k for k, _ in items]
-            return [replace(p) for _, p in items]
+        with self.lock:
+            items = sorted(self.peers.values(), key=lambda p: p.name.lower())
+            self.last_order = [p.name.lower() for p in items]
+            return items
 
-    def get_peer(self, query: str) -> Optional[Peer]:
-        """Resolve an online peer by name (case-insensitive) or 1-based /list number."""
+    def get_peer(self, query):
+        """Tìm peer theo tên hoặc theo số thứ tự từ /list."""
         self.remove_expired()
         token = (query or "").strip()
         if not token:
             return None
 
-        with self._lock:
+        with self.lock:
             if token.isdigit():
                 idx = int(token) - 1
-                order = self._last_order or [k for k, _ in self._sorted_items()]
+                order = self.last_order or sorted(self.peers.keys())
                 if 0 <= idx < len(order):
-                    peer = self._peers.get(order[idx])
-                    return replace(peer) if peer is not None else None
+                    return self.peers.get(order[idx])
                 return None
+            return self.peers.get(token.lower())
 
-            peer = self._peers.get(token.lower())
-            return replace(peer) if peer is not None else None
-
-    def format_list(self) -> str:
+    def format_list(self):
         peers = self.list_peers()
         if not peers:
             return ""
-        name_w = max(len(p.name) for p in peers)
-        ip_w = max(len(f"({p.ip})") for p in peers)
         return "\n".join(
-            f"  {i}. {p.name:<{name_w}}  {f'({p.ip})':<{ip_w}}  {p.status}"
+            f"  {i}. {p.name:<12} ({p.ip})  {p.status}"
             for i, p in enumerate(peers, 1)
         )
-
-    def __len__(self) -> int:
-        with self._lock:
-            return len(self._peers)

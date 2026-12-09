@@ -22,7 +22,7 @@
 2. **Half-typed input test (`U-01`):**
    - On **Quan**, type `Toi dang go do` and **do NOT press Enter**.
    - While Quan's cursor stays at the end of `> Toi dang go do`, have **Minh** send two chat messages (`Quan oi xong slide chua?`, `Gui qua nha`) and toggle `/status away` -> `/status online`.
-   - **Point out to the grader:** `patch_stdout()` + `ConsoleUI._lock` inserts `[Minh] ...` and `[*] Minh is now away` **above** the input line and redraws `> Toi dang go do` intact at the bottom without losing a single character.
+   - **Point out to the grader:** `patch_stdout()` + `ConsoleUI.lock` inserts `[Minh] ...` and `[*] Minh is now away` **above** the input line and redraws `> Toi dang go do` intact at the bottom without losing a single character.
    - Finish typing ` ne` and press **Enter** -> `[Quan] Toi dang go do ne` sends cleanly and arrives on Minh.
 3. **Typing during file transfer progress (`U-02`):**
    - Start `/send "demo_slides.pdf"` on **Quan** (highlighting quote stripping on Windows paths), and immediately type a half-typed sentence while `10% .. 100%  Done.` progress lines print above the prompt.

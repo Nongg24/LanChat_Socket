@@ -19,10 +19,10 @@ python lanchat.py --name Charlie --port 5003
 
 1. **Open chat by `/list` number:**
    - On **Bob**, run `/list` to show `1. Alice` and `2. Charlie`.
-   - Run `/chat 1` on **Bob** to open a TCP connection to Alice (`[*] Connected to Alice (...)`).
+   - Run `/chat 1` on **Bob** to open a TCP connection to Alice (`[*] Chatting with Alice (...)`).
 2. **Exchange messages in both directions:**
    - On **Bob**, type `Hello Alice!`. Show `[Bob] Hello Alice!` printed on Bob and arriving immediately on Alice's console.
-   - On **Alice**, run `/chat Bob` (reusing the cached connection in `_conns`, displaying `[*] Switched to chat with Bob (...)` and `[*] --- Chat history with Bob ---`) and reply `Hi Bob, got your message!`. Point out both terminals displaying the live conversation.
+   - On **Alice**, run `/chat Bob` (reusing the cached connection in `conns`, displaying `[*] Chatting with Bob (...)` and `[*] --- Chat history with Bob ---`) and reply `Hi Bob, got your message!`. Point out both terminals displaying the live conversation.
 
 ---
 
@@ -33,7 +33,7 @@ python lanchat.py --name Charlie --port 5003
    - Show **Bob**'s console prints `[*] New message from Charlie (1 unread). Type /chat Charlie to view.` and `(2 unread)` without mixing Charlie's text into Alice's active chat.
 2. **Switch view and replay history:**
    - On **Bob**, run `/chat Charlie`.
-   - Show that Bob switches cleanly (`[*] Switched to chat with Charlie`), clears the unread counter, and immediately replays Charlie's missed messages (`--- Chat history with Charlie ---`).
+   - Show that Bob switches cleanly (`[*] Chatting with Charlie`), clears the unread counter, and immediately replays Charlie's missed messages (`--- Chat history with Charlie ---`).
    - Run `/leave` on **Bob** to send `BYE|Bob` and show `[*] Bob left the chat.` on Charlie's terminal.
 
 ---
