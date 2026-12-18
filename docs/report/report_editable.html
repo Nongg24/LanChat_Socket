@@ -1,0 +1,1704 @@
+<!--
+  HƯỚNG DẪN TỰ CHỈNH SỬA VÀ XUẤT FILE PDF (10 TRANG):
+  1. Mở file này bằng VS Code hoặc Notepad, tìm đoạn chữ tiếng Việt muốn sửa rồi lưu lại (Ctrl + S).
+     - Ảnh Wireshark đang trỏ tới: ../wireshark/udp_broadcast_hello.png và ../wireshark/tcp_three_way_handshake.png
+  2. Mở file này bằng Google Chrome hoặc Microsoft Edge.
+  3. Bấm nút "In / Xuất ra PDF (Ctrl+P)" ở thanh trên cùng (hoặc nhấn Ctrl + P) với cấu hình:
+     - Destination (Máy in): Save as PDF
+     - Paper size (Khổ giấy): A4
+     - Margins (Lề): None (Không)
+     - Options: BẬT "Background graphics" (Đồ họa nền) và TẮT "Headers and footers" (Đầu trang và chân trang)
+  4. Lưu đè thành file Report_25120095_25120096_25120097.pdf ở thư mục gốc của repo/bài nộp.
+  5. Kiểm tra trên màn hình xem trang nào bị tràn viền dưới thì rút gọn bớt chữ ở trang đó để giữ đúng 10 trang.
+-->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Báo cáo đồ án LanChat_Socket — 25120095_25120096_25120097</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: Arial, "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 8.25pt;
+    line-height: 1.34;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  code, pre, .mono {
+    font-family: Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  }
+
+  code {
+    font-size: 7.45pt;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 0.5px 3px;
+    border-radius: 3px;
+    border: 0.5px solid #e2e8f0;
+  }
+
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 7.25pt;
+    line-height: 1.32;
+    padding: 6px 9px;
+    border-radius: 5px;
+    margin: 4px 0 5px 0;
+    overflow: hidden;
+    white-space: pre-wrap;
+  }
+
+  /* Thanh công cụ chỉ hiện trên màn hình để hỗ trợ xuất PDF */
+  .screen-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 9pt;
+    border-bottom: 2px solid #2563eb;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+  }
+  .screen-toolbar .toolbar-note {
+    line-height: 1.4;
+  }
+  .screen-toolbar .toolbar-note strong {
+    color: #93c5fd;
+  }
+  .screen-toolbar button {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 9pt;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .screen-toolbar button:hover {
+    background: #1d4ed8;
+  }
+
+  /* Định dạng mỗi trang A4 độc lập */
+  .page {
+    width: 210mm;
+    height: 296.5mm;
+    padding: 6mm 10.5mm 6mm 10.5mm;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .page.cover-page {
+    padding: 7.5mm 10.5mm 6mm 10.5mm;
+  }
+
+  .page-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    color: #64748b;
+    padding-bottom: 2.5mm;
+    margin-bottom: 1.5mm;
+    border-bottom: 0.6px solid #e2e8f0;
+    flex-shrink: 0;
+  }
+  .page-body {
+    flex: 1;
+    min-height: 0;
+  }
+  .page-foot {
+    margin-top: auto;
+    padding-top: 2mm;
+    border-top: 0.6px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    color: #64748b;
+    flex-shrink: 0;
+  }
+
+  @media screen {
+    body {
+      background: #e2e8f0;
+      padding-bottom: 24px;
+    }
+    .page {
+      margin: 16px auto;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
+    }
+  }
+
+  @media print {
+    body {
+      background: #ffffff;
+      padding: 0;
+    }
+    .screen-toolbar {
+      display: none !important;
+    }
+    .page {
+      margin: 0;
+      box-shadow: none;
+    }
+  }
+
+  /* Cover */
+  .cover {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #ffffff;
+    margin-bottom: 2mm;
+  }
+  .cover-banner {
+    background: linear-gradient(135deg, #102a43 0%, #1e3a5f 62%, #2563eb 100%);
+    color: #ffffff;
+    padding: 22px 26px 20px 26px;
+  }
+  .cover-univ {
+    font-size: 8.6pt;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    opacity: 0.92;
+    margin-bottom: 3px;
+    font-weight: 700;
+  }
+  .cover-course {
+    font-size: 9pt;
+    opacity: 0.88;
+    margin-bottom: 18px;
+  }
+  .cover-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.32);
+    border-radius: 999px;
+    padding: 2.5px 10px;
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    margin-bottom: 9px;
+  }
+  .cover-title {
+    font-size: 30pt;
+    font-weight: 700;
+    margin: 0 0 7px 0;
+    letter-spacing: -0.4px;
+    line-height: 1.1;
+  }
+  .cover-subtitle {
+    font-size: 12.2pt;
+    font-weight: 400;
+    opacity: 0.95;
+    margin: 0;
+    line-height: 1.35;
+  }
+  .cover-body {
+    padding: 18px 24px 14px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #2563eb;
+    border-radius: 6px;
+    padding: 8px 9px;
+    text-align: center;
+  }
+  .kpi.teal { border-top-color: #0f766e; }
+  .kpi.green { border-top-color: #15803d; }
+  .kpi.indigo { border-top-color: #4338ca; }
+  .kpi-val {
+    font-size: 12.8pt;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .kpi-lbl {
+    font-size: 7.4pt;
+    color: #475569;
+    margin-top: 2px;
+  }
+
+  .section-label {
+    font-size: 8.2pt;
+    font-weight: 700;
+    color: #1e3a5f;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    border-bottom: 1.4px solid #e2e8f0;
+    padding-bottom: 3px;
+    margin: 2px 0 6px 0;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 8.3pt;
+  }
+  .meta-item strong {
+    color: #1e3a5f;
+  }
+
+  .toc {
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 13px;
+    background: #ffffff;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 20px;
+    font-size: 8.2pt;
+  }
+  .toc-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 0.7px dotted #cbd5e1;
+    padding: 2.5px 0;
+  }
+  .toc-row .pg {
+    color: #2563eb;
+    font-weight: 700;
+    padding-left: 8px;
+  }
+
+  .cover-footer {
+    margin-top: auto;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+    padding: 10px 24px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8pt;
+    color: #475569;
+  }
+
+  /* Headings */
+  h1 {
+    font-size: 13pt;
+    color: #102a43;
+    margin: 0 0 6px 0;
+    padding-bottom: 3px;
+    border-bottom: 2px solid #1e3a5f;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+  h1 .ch-num {
+    display: inline-block;
+    background: #1e3a5f;
+    color: #ffffff;
+    font-size: 8.8pt;
+    padding: 1px 6.5px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  h2 {
+    font-size: 9.7pt;
+    color: #1e3a5f;
+    margin: 7px 0 3px 0;
+    padding-left: 6px;
+    border-left: 3px solid #2563eb;
+  }
+  h3 {
+    font-size: 8.7pt;
+    color: #0f172a;
+    margin: 5px 0 2px 0;
+  }
+  p {
+    margin: 0 0 4px 0;
+    text-align: justify;
+  }
+  ul, ol {
+    margin: 2px 0 4px 0;
+    padding-left: 16px;
+  }
+  li {
+    margin-bottom: 2px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 3.5px 0 5.5px 0;
+    font-size: 7.75pt;
+    line-height: 1.29;
+  }
+  th {
+    background: #1e3a5f;
+    color: #ffffff;
+    text-align: left;
+    font-weight: 700;
+    padding: 4px 6px;
+    border: 0.7px solid #1e3a5f;
+  }
+  td {
+    padding: 3.3px 6px;
+    border: 0.7px solid #cbd5e1;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) {
+    background: #f8fafc;
+  }
+  table.compact {
+    font-size: 7.3pt;
+    line-height: 1.23;
+  }
+  table.compact th {
+    padding: 3px 5px;
+  }
+  table.compact td {
+    padding: 2.25px 5px;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-size: 7.3pt;
+    font-weight: 700;
+    padding: 1px 5.5px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .b-udp { background: #ccfbf1; color: #115e59; border: 0.5px solid #5eead4; }
+  .b-tcp { background: #e0e7ff; color: #3730a3; border: 0.5px solid #a5b4fc; }
+  .b-ok  { background: #dcfce7; color: #166534; border: 0.5px solid #86efac; }
+  .b-warn { background: #fef3c7; color: #92400e; border: 0.5px solid #fcd34d; }
+  .b-vhl { background: #e0f2fe; color: #075985; }
+  .b-vl  { background: #ede9fe; color: #5b21b6; }
+  .b-tl  { background: #ffedd5; color: #9a3412; }
+
+  /* Cards / Callouts */
+  .callout {
+    background: #eff6ff;
+    border: 0.8px solid #bfdbfe;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 5px;
+    padding: 5.5px 9px;
+    margin: 4px 0;
+    font-size: 7.85pt;
+    line-height: 1.32;
+  }
+  .callout.green {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    border-left-color: #16a34a;
+  }
+  .callout.amber {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: #d97706;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 4px 0;
+  }
+  .card {
+    border: 0.9px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 8px;
+    background: #ffffff;
+  }
+  .card-title {
+    font-weight: 700;
+    color: #1e3a5f;
+    font-size: 8.3pt;
+    margin-bottom: 3px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Figures */
+  .fig {
+    border: 0.9px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 6px 4px 6px;
+    background: #ffffff;
+    margin: 4px 0 6px 0;
+    text-align: center;
+  }
+  .fig img {
+    width: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    height: auto;
+    border-radius: 3px;
+    border: 0.6px solid #cbd5e1;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .fig-cap {
+    font-size: 7.45pt;
+    color: #475569;
+    margin-top: 3px;
+    font-style: italic;
+    text-align: center;
+  }
+  .fig-cap strong {
+    color: #1e3a5f;
+    font-style: normal;
+  }
+</style>
+</head>
+<body>
+
+<div class="screen-toolbar">
+  <div class="toolbar-note">
+    <strong>Bản nguồn chỉnh sửa Báo cáo (10 trang A4):</strong> Sửa file này bằng VS Code / Notepad, sau đó bấm nút bên phải (hoặc <strong>Ctrl + P</strong>) → chọn <strong>Save as PDF</strong>, Paper size <strong>A4</strong>, Margins <strong>None</strong>, bật <strong>Background graphics</strong>, tắt <strong>Headers and footers</strong>.
+  </div>
+  <button type="button" onclick="window.print()">In / Xuất ra PDF (Ctrl+P)</button>
+</div>
+
+<!-- ==================== TRANG 1: BÌA ==================== -->
+<div class="page cover-page">
+  <div class="cover">
+    <div class="cover-banner">
+      <div class="cover-univ">Trường Đại học Khoa học Tự nhiên — ĐHQG TP.HCM</div>
+      <div class="cover-course">Khoa Công nghệ Thông tin &nbsp;•&nbsp; Môn: Mạng máy tính / Lập trình Socket (CQ2025/2)</div>
+      <div class="cover-tag">BÁO CÁO ĐỒ ÁN THỰC HÀNH — PROJECT 01</div>
+      <div class="cover-title">LanChat_Socket</div>
+      <div class="cover-subtitle">Ứng dụng Chat và Truyền File trong mạng LAN<br>theo mô hình ngang hàng (P2P) trên dòng lệnh</div>
+    </div>
+
+    <div class="cover-body">
+      <div class="kpi-row">
+        <div class="kpi teal">
+          <div class="kpi-val">UDP + TCP</div>
+          <div class="kpi-lbl">Cổng 9999 &amp; 5000</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">961 dòng</div>
+          <div class="kpi-lbl">Mã nguồn gọn, dễ đọc</div>
+        </div>
+        <div class="kpi green">
+          <div class="kpi-val">24 / 24</div>
+          <div class="kpi-lbl">Test tự động passed</div>
+        </div>
+        <div class="kpi indigo">
+          <div class="kpi-val">18 / 18</div>
+          <div class="kpi-lbl">Kịch bản kiểm thử đạt</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Thông tin chung</div>
+        <div class="meta-grid">
+          <div class="meta-item"><strong>Đề tài:</strong> LAN Chat &amp; File Sharing (CLI P2P)</div>
+          <div class="meta-item"><strong>Môi trường:</strong> Python 3.10+ (test: 3.14.2 &amp; 3.12.16)</div>
+          <div class="meta-item"><strong>Thư viện:</strong> <code>socket</code>, <code>threading</code>, <code>prompt_toolkit</code></div>
+          <div class="meta-item"><strong>Học kỳ:</strong> Học kỳ 1, Năm học 2026–2027</div>
+          <div class="meta-item" style="grid-column: span 2;"><strong>Kho mã nguồn:</strong> <code>https://github.com/Nongg24/LanChat_Socket</code> (nhánh <code>main</code>)</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Thành viên nhóm và phân công phụ trách</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 24%;">Họ và tên</th>
+              <th style="width: 13%;">MSSV</th>
+              <th style="width: 39%;">Tập tin phụ trách</th>
+              <th style="width: 24%;">Nhiệm vụ chính</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Nguyễn Văn Hoàng Long</strong></td>
+              <td class="mono">25120095</td>
+              <td><code>src/config.py</code>, <code>src/peers.py</code>, <code>src/discovery.py</code>, <code>src/filetransfer.py</code></td>
+              <td>Tìm người dùng UDP, trạng thái online/away, gửi/nhận file TCP, phân tích UDP Wireshark</td>
+            </tr>
+            <tr>
+              <td><strong>Nguyễn Việt Long</strong></td>
+              <td class="mono">25120096</td>
+              <td><code>src/protocol.py</code>, <code>src/chat.py</code></td>
+              <td>Giao thức đóng gói gói tin, đọc luồng byte, chat TCP nhiều người, phân tích TCP Wireshark</td>
+            </tr>
+            <tr>
+              <td><strong>Tạ Tấn Long</strong></td>
+              <td class="mono">25120097</td>
+              <td><code>src/ui.py</code>, <code>src/commands.py</code>, <code>lanchat.py</code></td>
+              <td>Giao diện Console chống vỡ dòng, điều phối lệnh, ghép nối ứng dụng, kiểm thử &amp; báo cáo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="toc">
+        <div class="section-label" style="margin-top:0;">Mục lục báo cáo</div>
+        <div class="toc-grid">
+          <div class="toc-row"><span>1. Giới thiệu, giao thức &amp; cách chạy</span><span class="pg">Trang 2</span></div>
+          <div class="toc-row"><span>5. Chi tiết cài đặt các phân hệ chính</span><span class="pg">Trang 6</span></div>
+          <div class="toc-row"><span>2. Kiến trúc hệ thống &amp; luồng hoạt động</span><span class="pg">Trang 3</span></div>
+          <div class="toc-row"><span>6. Phân tích gói tin bằng Wireshark</span><span class="pg">Trang 7–8</span></div>
+          <div class="toc-row"><span>3. Mô hình đa luồng &amp; đồng bộ hóa</span><span class="pg">Trang 4</span></div>
+          <div class="toc-row"><span>7. Các lỗi gặp phải và cách xử lý</span><span class="pg">Trang 9</span></div>
+          <div class="toc-row"><span>4. Thiết kế giao thức &amp; đóng gói byte</span><span class="pg">Trang 5</span></div>
+          <div class="toc-row"><span>8. Kiểm thử, hạn chế &amp; kết luận</span><span class="pg">Trang 10</span></div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top: 2px;">
+        <strong>Điểm nhấn thiết kế:</strong> Toàn bộ mã nguồn được tối giản còn <strong>961 dòng Python thuần</strong> (dùng API socket chuẩn, không dùng framework mạng ngoài), tách rõ từng module theo thành viên, có chú thích tiếng Việt dễ hiểu, xử lý an toàn đa luồng và vượt qua toàn bộ 24 bài kiểm thử tự động.
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+      <span>TP. Hồ Chí Minh, ngày 18 tháng 12 năm 2026</span>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 1 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 2: GIỚI THIỆU & CÁCH CHẠY ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">1</span>Giới thiệu, giao thức và hướng dẫn sử dụng</h1>
+
+    <h2>1.1 Bài toán và mô hình ngang hàng (P2P)</h2>
+    <p>
+      <strong>LanChat_Socket</strong> là ứng dụng chat văn bản và chia sẻ file trong mạng LAN/Wi-Fi chạy trên cửa sổ dòng lệnh (console).
+      Ứng dụng hoạt động theo mô hình <strong>ngang hàng (Peer-to-Peer)</strong>: không cần máy chủ trung tâm, mọi người dùng đều chạy chung chương trình
+      <code>lanchat.py</code>. Mỗi máy vừa đóng vai trò client (chủ động gửi gói tìm bạn, mở kết nối chat, gửi file), vừa đóng vai trò server
+      (lắng nghe gói broadcast UDP và chấp nhận kết nối TCP từ người khác).
+    </p>
+    <p>
+      Ứng dụng đáp ứng đầy đủ 4 nhóm chức năng chính: (1) tự tìm người dùng cùng mạng LAN và tự xóa người ngắt kết nối sau 10 giây,
+      (2) cập nhật trạng thái <code>online</code> / <code>away</code> tức thì, (3) chat đồng thời với nhiều người kèm lưu lịch sử và đếm tin chưa đọc,
+      (4) truyền file nhị phân ở luồng riêng không làm kẹt việc chat, có báo phần trăm tiến độ và tự xóa file hỏng nếu đứt mạng giữa chừng.
+    </p>
+
+    <h2>1.2 Lý do tách đôi hai giao thức UDP và TCP</h2>
+    <p>Thay vì ép toàn bộ chức năng chạy trên một giao thức duy nhất, nhóm chọn đúng thế mạnh của từng giao thức tầng giao vận:</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 17%;">Giao thức</th>
+          <th style="width: 14%;">Cổng (Port)</th>
+          <th style="width: 18%;">Bản tin đảm nhận</th>
+          <th style="width: 51%;">Lý do lựa chọn</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-udp">UDP</span><br><code>SOCK_DGRAM</code></td>
+          <td><code>9999</code><br>(cố định)</td>
+          <td><code>HELLO</code><br>(tìm người &amp; trạng thái)</td>
+          <td>Khi mới bật app, chưa máy nào biết IP của nhau nên cần <strong>UDP Broadcast</strong> gửi 1 gói tới toàn mạng con mà không phải bắt tay. Nếu mất lẻ 1 gói cũng không sao vì <strong>3 giây sau</strong> lại phát tiếp (chỉ coi là offline khi im lặng đủ 10 giây).</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-tcp">TCP</span><br><code>SOCK_STREAM</code></td>
+          <td><code>5000</code><br>(đổi bằng <code>--port</code>)</td>
+          <td><code>MSG</code>, <code>FILE</code>, <code>BYE</code><br>(chat &amp; gửi file)</td>
+          <td>Tin nhắn và file nhị phân cần <strong>tin cậy, đúng thứ tự, không mất byte nào</strong>, có cơ chế kiểm soát luồng và xác nhận (ACK). Khi đối phương ngắt kết nối, TCP báo rõ qua EOF hoặc lỗi socket để app dọn sạch.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>1.3 Danh sách lệnh trong ứng dụng</h2>
+    <p>Chương trình hỗ trợ <strong>7 lệnh điều khiển</strong> bắt đầu bằng dấu <code>/</code> và <strong>tin nhắn thường</strong> (tổng cộng 8 dạng nhập liệu):</p>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 26%;">Cú pháp nhập</th>
+          <th style="width: 14%;">Giao thức</th>
+          <th style="width: 60%;">Chức năng</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>/list</code></td><td>Nội bộ (UDP)</td><td>Hiển thị người đang online kèm số thứ tự, tên, IP và trạng thái.</td></tr>
+        <tr><td><code>/chat &lt;tên|số&gt;</code></td><td><span class="badge b-tcp">TCP</span></td><td>Mở/chuyển cuộc chat (theo tên hoặc số từ <code>/list</code> gần nhất).</td></tr>
+        <tr><td><code>&lt;nội dung bất kỳ&gt;</code></td><td><span class="badge b-tcp">TCP</span></td><td>Gửi tin nhắn văn bản UTF-8 tới người đang chat hiện tại.</td></tr>
+        <tr><td><code>/send &lt;đường_dẫn&gt;</code></td><td><span class="badge b-tcp">TCP</span> riêng</td><td>Gửi file ở luồng nền, báo tiến độ mỗi 10%; phía nhận lưu vào <code>downloads/</code>.</td></tr>
+        <tr><td><code>/leave</code></td><td><span class="badge b-tcp">TCP</span></td><td>Gửi <code>BYE</code> và đóng kết nối cuộc chat hiện tại.</td></tr>
+        <tr><td><code>/status &lt;online|away&gt;</code></td><td><span class="badge b-udp">UDP</span></td><td>Đổi trạng thái và phát ngay <code>HELLO</code> mới mà không chờ chu kỳ 3s.</td></tr>
+        <tr><td><code>/help</code></td><td>Nội bộ</td><td>In hướng dẫn ngắn tất cả các lệnh.</td></tr>
+        <tr><td><code>/quit</code></td><td><span class="badge b-tcp">TCP</span> + dọn</td><td>Gửi <code>BYE</code>, dừng luồng nền, đóng toàn bộ socket và thoát.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>1.4 Hướng dẫn cài đặt và chạy chương trình</h2>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span>A. Cài đặt &amp; chạy trên 1 máy</span><span class="badge b-ok">Offline / Loopback</span></div>
+        <p style="font-size:7.6pt;">Yêu cầu <strong>Python 3.10+</strong> (thư viện duy nhất: <code>prompt_toolkit</code>):</p>
+        <pre>python -m pip install -r requirements.txt
+python lanchat.py --name Alice --port 5001 --bcast 127.255.255.255
+python lanchat.py --name Bob   --port 5002 --bcast 127.255.255.255</pre>
+        <p style="font-size:7.4pt; color:#475569; margin:0;">Mở 2–3 terminal với <code>--name</code> và <code>--port</code> khác nhau. Có thể bỏ <code>--bcast</code> khi có Wi-Fi/LAN.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>B. Chạy trên nhiều máy cùng mạng</span><span class="badge b-tcp">LAN / Wi-Fi</span></div>
+        <ol style="font-size:7.6pt; padding-left:15px; margin:0 0 3px 0;">
+          <li>Mở <strong>Windows Firewall</strong> cho Python (<strong>UDP 9999</strong>, <strong>TCP 5000</strong>).</li>
+          <li>Chạy trên mỗi máy (có thể dùng cùng cổng 5000):</li>
+        </ol>
+        <pre>python lanchat.py --name Quan
+python lanchat.py --name TLong</pre>
+        <p style="font-size:7.4pt; color:#475569; margin:0;"><em>Lưu ý VPN/VMware:</em> truyền thẳng broadcast Wi-Fi (vd: <code>--bcast 10.44.53.255</code>).</p>
+      </div>
+    </div>
+
+    <h2>1.5 Ví dụ một phiên làm việc thực tế</h2>
+    <pre style="font-size:7.05pt; line-height:1.28;">$ python lanchat.py --name Alice --port 5001 --bcast 127.255.255.255
+[*] Listening on TCP port 5001  |  [*] Broadcasting presence on UDP port 9999
+[*] Bob (127.0.0.1) is now online
+&gt; /list
+  1. Bob      (127.0.0.1)  online
+&gt; /chat 1
+[*] Chatting with Bob (127.0.0.1:5002)
+&gt; hello
+[Alice] hello
+[Bob] hi!
+[*] New message from Charlie (1 unread). Type /chat Charlie to view.
+&gt; /send "slides.pdf"
+[*] Sending slides.pdf ... 10%  ...  [*] Sending slides.pdf ... 100%  Done.
+&gt; /quit
+[*] Bye!</pre>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 2 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 3: KIẾN TRÚC & LUỒNG HOẠT ĐỘNG ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">2</span>Kiến trúc hệ thống và luồng hoạt động</h1>
+
+    <h2>2.1 Sơ đồ kiến trúc các thành phần</h2>
+    <p>
+      Hệ thống được tách thành các lớp nhỏ gọn, mỗi lớp làm đúng một việc và không giữ tham chiếu vòng.
+      Mọi thông báo in ra màn hình từ các luồng đều đi qua <code>ConsoleUI</code>.
+      Lưu ý quan trọng: gói tin <code>FILE</code> đi qua <strong><code>ChatManager</code></strong> (nhận) và <strong><code>FileTransferManager</code></strong> (gửi/nhận);
+      <code>DiscoveryManager</code> chỉ lo tìm IP, cổng TCP và trạng thái của các máy khác.
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 288" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#334155"/>
+          </marker>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0f766e"/>
+          </marker>
+          <marker id="arrInd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4338ca"/>
+          </marker>
+        </defs>
+
+        <!-- lanchat.py -->
+        <rect x="275" y="10" width="210" height="44" rx="7" fill="#1e3a5f"/>
+        <text x="380" y="29" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">lanchat.py (Entry Point)</text>
+        <text x="380" y="45" text-anchor="middle" fill="#dbeafe" font-size="9">Đọc CLI • Bật 3 luồng nền • Dọn dẹp finally</text>
+
+        <!-- ConsoleUI -->
+        <rect x="75" y="82" width="195" height="54" rx="7" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4"/>
+        <text x="172" y="102" text-anchor="middle" fill="#9a3412" font-size="11" font-weight="700">ConsoleUI (src/ui.py)</text>
+        <text x="172" y="117" text-anchor="middle" fill="#475569" font-size="8.7">PromptSession + patch_stdout()</text>
+        <text x="172" y="129" text-anchor="middle" fill="#475569" font-size="8.5">ConsoleUI.lock bảo vệ stdout</text>
+
+        <!-- CommandDispatcher -->
+        <rect x="445" y="82" width="215" height="54" rx="7" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4"/>
+        <text x="552" y="102" text-anchor="middle" fill="#9a3412" font-size="11" font-weight="700">CommandDispatcher</text>
+        <text x="552" y="117" text-anchor="middle" fill="#475569" font-size="8.7">(src/commands.py)</text>
+        <text x="552" y="129" text-anchor="middle" fill="#475569" font-size="8.5">7 lệnh /... &amp; gửi tin nhắn thường</text>
+
+        <!-- DiscoveryManager -->
+        <rect x="195" y="166" width="190" height="58" rx="7" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/>
+        <text x="290" y="186" text-anchor="middle" fill="#115e59" font-size="10.8" font-weight="700">DiscoveryManager</text>
+        <text x="290" y="200" text-anchor="middle" fill="#475569" font-size="8.6">src/discovery.py • UDP 9999</text>
+        <text x="290" y="214" text-anchor="middle" fill="#0f766e" font-size="8.5" font-weight="700">+ PeerTable (src/peers.py)</text>
+
+        <!-- ChatManager -->
+        <rect x="415" y="166" width="175" height="58" rx="7" fill="#eef2ff" stroke="#4338ca" stroke-width="1.4"/>
+        <text x="502" y="186" text-anchor="middle" fill="#312e81" font-size="10.8" font-weight="700">ChatManager</text>
+        <text x="502" y="200" text-anchor="middle" fill="#475569" font-size="8.6">src/chat.py • TCP --port</text>
+        <text x="502" y="214" text-anchor="middle" fill="#4338ca" font-size="8.5" font-weight="700">conns • histories • unread</text>
+
+        <!-- FileTransferManager -->
+        <rect x="615" y="166" width="132" height="58" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+        <text x="681" y="185" text-anchor="middle" fill="#0c4a6e" font-size="10" font-weight="700">FileTransferMgr</text>
+        <text x="681" y="199" text-anchor="middle" fill="#475569" font-size="8.2">src/filetransfer.py</text>
+        <text x="681" y="213" text-anchor="middle" fill="#0369a1" font-size="8.1" font-weight="700">Socket TCP riêng /send</text>
+
+        <!-- protocol.py & config.py -->
+        <rect x="248" y="246" width="499" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+        <text x="497" y="266" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="700">src/protocol.py  (HELLO | MSG | FILE | BYE, recv_line, recv_exact)  •  src/config.py</text>
+
+        <!-- Legend box -->
+        <rect x="18" y="246" width="212" height="32" rx="5" fill="#f8fafc" stroke="#e2e8f0"/>
+        <circle cx="32" cy="262" r="4.5" fill="#0f766e"/>
+        <text x="41" y="265" font-size="8" fill="#334155">Hoàng Long</text>
+        <circle cx="100" cy="262" r="4.5" fill="#4338ca"/>
+        <text x="109" y="265" font-size="8" fill="#334155">Việt Long</text>
+        <circle cx="161" cy="262" r="4.5" fill="#ea580c"/>
+        <text x="170" y="265" font-size="8" fill="#334155">Tấn Long</text>
+
+        <!-- Arrows -->
+        <path d="M 325 54 L 200 82" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+        <path d="M 435 54 L 535 82" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+
+        <path d="M 270 104 L 445 104" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+        <text x="357" y="99" text-anchor="middle" fill="#334155" font-size="8.2">dòng người dùng nhập</text>
+        <path d="M 445 117 L 270 117" fill="none" stroke="#334155" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+        <text x="357" y="128" text-anchor="middle" fill="#64748b" font-size="7.8">/help, lỗi cú pháp</text>
+
+        <path d="M 490 136 L 340 166" fill="none" stroke="#0f766e" stroke-width="1.3" marker-end="url(#arrTeal)"/>
+        <text x="392" y="150" text-anchor="middle" fill="#0f766e" font-size="7.9">/list, /status</text>
+        <path d="M 545 136 L 515 166" fill="none" stroke="#4338ca" stroke-width="1.3" marker-end="url(#arrInd)"/>
+        <text x="580" y="154" text-anchor="middle" fill="#4338ca" font-size="7.9">/chat, /send, /leave, MSG</text>
+
+        <!-- ChatManager <-> DiscoveryManager (get_peer) -->
+        <path d="M 415 195 L 385 195" fill="none" stroke="#0f766e" stroke-width="1.2" marker-end="url(#arrTeal)"/>
+        <text x="400" y="189" text-anchor="middle" fill="#0f766e" font-size="7">IP</text>
+
+        <!-- ChatManager -> FileTransferManager -->
+        <path d="M 590 195 L 615 195" fill="none" stroke="#0284c7" stroke-width="1.3" marker-end="url(#arrBlue)"/>
+        <text x="602" y="189" text-anchor="middle" fill="#0369a1" font-size="6.8">FILE</text>
+
+        <!-- show_* back to ConsoleUI -->
+        <path d="M 195 195 L 125 195 L 125 136" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="4 2.5" marker-end="url(#arr)"/>
+        <path d="M 502 166 L 502 152 L 155 152 L 155 136" fill="none" stroke="#ea580c" stroke-width="1.1" stroke-dasharray="4 2.5" marker-end="url(#arr)"/>
+        <path d="M 681 224 L 681 236 L 92 236 L 92 136" fill="none" stroke="#ea580c" stroke-width="1.1" stroke-dasharray="4 2.5" marker-end="url(#arr)"/>
+        <text x="64" y="184" text-anchor="middle" fill="#9a3412" font-size="7.7" transform="rotate(-90 64 184)">ui.show_*() (dùng lock)</text>
+
+        <!-- Down to protocol -->
+        <path d="M 290 224 L 290 246" fill="none" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+        <path d="M 502 224 L 502 246" fill="none" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+        <path d="M 650 224 L 650 246" fill="none" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+      </svg>
+      <div class="fig-cap"><strong>Hình 1:</strong> Sơ đồ kiến trúc các module của LanChat_Socket và quyền phụ trách của từng thành viên.</div>
+    </div>
+
+    <h2>2.2 Cấu trúc thư mục mã nguồn (961 dòng code + 660 dòng test)</h2>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 21%;">Tập tin</th>
+          <th style="width: 9%; text-align:right;">Số dòng</th>
+          <th style="width: 15%;">Phụ trách</th>
+          <th style="width: 55%;">Vai trò chính</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>lanchat.py</code></td><td style="text-align:right;">65</td><td><span class="badge b-tl">Tấn Long</span></td><td>Đọc và kiểm tra tham số CLI, tạo socket sớm, bật 3 luồng nền và dọn dẹp trong <code>finally</code>.</td></tr>
+        <tr><td><code>src/config.py</code></td><td style="text-align:right;">16</td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Lưu các hằng số mạng dùng chung (cổng 9999/5000, chu kỳ 3s, timeout 10s, chunk 64 KB...).</td></tr>
+        <tr><td><code>src/protocol.py</code></td><td style="text-align:right;">139</td><td><span class="badge b-vl">Việt Long</span></td><td>Tạo/đọc 4 bản tin <code>HELLO</code>, <code>MSG</code>, <code>FILE</code>, <code>BYE</code>; cung cấp <code>recv_line()</code> và <code>recv_exact()</code>.</td></tr>
+        <tr><td><code>src/peers.py</code></td><td style="text-align:right;">93</td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Lớp <code>Peer</code> và <code>PeerTable</code> quản lý danh sách online, tự xóa quá 10s, nhớ <code>last_order</code> cho <code>/chat &lt;số&gt;</code>.</td></tr>
+        <tr><td><code>src/discovery.py</code></td><td style="text-align:right;">134</td><td><span class="badge b-vhl">Hoàng Long</span></td><td><code>DiscoveryManager</code> mở 2 socket UDP, phát <code>HELLO</code> định kỳ 3s, nhận và lọc bỏ gói của chính mình.</td></tr>
+        <tr><td><code>src/chat.py</code></td><td style="text-align:right;">250</td><td><span class="badge b-vl">Việt Long</span></td><td><code>ChatManager</code> mở TCP server, giữ <code>conns</code>, <code>histories</code>, <code>unread</code>, nhận/gửi tin và gọi <code>receive_file()</code>.</td></tr>
+        <tr><td><code>src/filetransfer.py</code></td><td style="text-align:right;">118</td><td><span class="badge b-vhl">Hoàng Long</span></td><td><code>FileTransferManager</code> mở luồng &amp; socket TCP riêng để gửi/nhận file 64 KB và xóa file dở khi lỗi.</td></tr>
+        <tr><td><code>src/commands.py</code></td><td style="text-align:right;">59</td><td><span class="badge b-tl">Tấn Long</span></td><td><code>CommandDispatcher</code> tách 7 lệnh bắt đầu bằng <code>/</code> và đẩy văn bản thường sang <code>send_message()</code>.</td></tr>
+        <tr><td><code>src/ui.py</code></td><td style="text-align:right;">87</td><td><span class="badge b-tl">Tấn Long</span></td><td><code>ConsoleUI</code> dùng <code>PromptSession</code> + <code>patch_stdout()</code> + <code>ConsoleUI.lock</code> chống vỡ dòng.</td></tr>
+        <tr><td><code>tests/test_*.py</code></td><td style="text-align:right;">660</td><td>Cả nhóm</td><td>5 bộ kiểm thử tự động <code>pytest</code> (24 bài test bao phủ cả 5 phân hệ).</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2.3 Luồng hoạt động tổng thể của một phiên làm việc</h2>
+    <div class="fig">
+      <svg viewBox="0 0 760 222" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif">
+        <defs>
+          <marker id="sa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1.2 L9 5 L0 8.8 z" fill="#334155"/>
+          </marker>
+          <marker id="st" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0f766e"/>
+          </marker>
+          <marker id="si" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1.2 L9 5 L0 8.8 z" fill="#4338ca"/>
+          </marker>
+          <marker id="sb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+
+        <!-- Lifelines -->
+        <rect x="75" y="10" width="130" height="28" rx="5" fill="#1e3a5f"/>
+        <text x="140" y="28" text-anchor="middle" fill="#fff" font-size="10.2" font-weight="700">Alice (TCP :5001)</text>
+        <line x1="140" y1="38" x2="140" y2="210" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+        <rect x="315" y="10" width="130" height="28" rx="5" fill="#0f766e"/>
+        <text x="380" y="28" text-anchor="middle" fill="#fff" font-size="10.2" font-weight="700">Mạng LAN / Broadcast</text>
+        <line x1="380" y1="38" x2="380" y2="210" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+        <rect x="555" y="10" width="130" height="28" rx="5" fill="#1e3a5f"/>
+        <text x="620" y="28" text-anchor="middle" fill="#fff" font-size="10.2" font-weight="700">Bob (TCP :5002)</text>
+        <line x1="620" y1="38" x2="620" y2="210" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+        <!-- 1. UDP HELLO -->
+        <line x1="140" y1="58" x2="616" y2="58" stroke="#0f766e" stroke-width="1.5" marker-end="url(#st)"/>
+        <rect x="200" y="45" width="360" height="14" rx="2" fill="#f0fdfa"/>
+        <text x="380" y="55" text-anchor="middle" fill="#115e59" font-size="8.4" font-weight="700">1. UDP :9999 — HELLO|Alice|5001|online (lặp mỗi 3s; Bob cũng phát tương tự)</text>
+
+        <!-- 2. /status away -->
+        <line x1="140" y1="84" x2="616" y2="84" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 2.5" marker-end="url(#st)"/>
+        <text x="380" y="79" text-anchor="middle" fill="#0f766e" font-size="8.2">2. Gõ /status away → gửi ngay HELLO|Alice|5001|away (không chờ đủ 3s)</text>
+
+        <!-- 3. TCP handshake -->
+        <line x1="140" y1="112" x2="616" y2="112" stroke="#4338ca" stroke-width="1.5" marker-end="url(#si)"/>
+        <text x="380" y="107" text-anchor="middle" fill="#3730a3" font-size="8.3" font-weight="700">3. Gõ /chat Bob → TCP 3-way handshake [SYN] → [SYN, ACK] → [ACK]</text>
+
+        <!-- 4. MSG -->
+        <line x1="140" y1="138" x2="616" y2="138" stroke="#4338ca" stroke-width="1.5" marker-end="url(#si)"/>
+        <text x="380" y="133" text-anchor="middle" fill="#312e81" font-size="8.2">4. Gửi tin → MSG|Alice|hello\n (giữ socket trong conns, không bắt tay lại)</text>
+
+        <!-- 5. FILE on separate TCP -->
+        <line x1="140" y1="166" x2="616" y2="166" stroke="#0284c7" stroke-width="1.9" marker-end="url(#sb)"/>
+        <rect x="195" y="153" width="370" height="14" rx="2" fill="#e0f2fe"/>
+        <text x="380" y="163" text-anchor="middle" fill="#0c4a6e" font-size="8.2" font-weight="700">5. /send file → Luồng file-send mở socket TCP RIÊNG: FILE|...|size\n + khối 64 KB</text>
+
+        <!-- 6. BYE -->
+        <line x1="140" y1="196" x2="616" y2="196" stroke="#475569" stroke-width="1.4" marker-end="url(#sa)"/>
+        <text x="380" y="191" text-anchor="middle" fill="#334155" font-size="8.2">6. /leave hoặc /quit → BYE|Alice\n rồi shutdown(SHUT_RDWR) + close() ([FIN, ACK])</text>
+      </svg>
+      <div class="fig-cap"><strong>Hình 2:</strong> Trình tự giao tiếp giữa hai máy (Alice và Bob) từ lúc phát hiện nhau cho tới khi rời phòng chat.</div>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 3 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 4: ĐA LUỒNG & ĐỒNG BỘ ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">3</span>Mô hình đa luồng và đồng bộ hóa dữ liệu</h1>
+
+    <h2>3.1 Các luồng (Thread) chạy song song</h2>
+    <p>
+      Để vừa nghe gói UDP, vừa nhận kết nối TCP mới, vừa nhận tin nhắn từ nhiều bạn, vừa gửi file nặng mà vẫn cho người dùng gõ phím mượt mà,
+      chương trình tổ chức thành <strong>6 loại luồng</strong> (tất cả luồng nền đều đặt <code>daemon=True</code>):
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Tên luồng</th>
+          <th style="width: 14%;">Phụ trách</th>
+          <th style="width: 22%;">Đang chờ ở đâu</th>
+          <th style="width: 40%;">Nhiệm vụ cụ thể</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Main</code><br>(luồng chính)</td>
+          <td><span class="badge b-tl">Tấn Long</span></td>
+          <td><code>PromptSession.prompt()</code> hoặc <code>stdin.readline()</code></td>
+          <td>Kiểm tra tham số CLI, tạo socket, bật 3 luồng nền, điều phối lệnh/tin nhắn và thực hiện tắt sạch trong <code>finally</code>.</td>
+        </tr>
+        <tr>
+          <td><code>broadcast_loop</code></td>
+          <td><span class="badge b-vhl">Hoàng Long</span></td>
+          <td><code>stop_event.wait(3.0)</code></td>
+          <td>Mỗi 3 giây phát một gói UDP <code>HELLO|tên|tcp_port|status</code> tới địa chỉ broadcast.</td>
+        </tr>
+        <tr>
+          <td><code>listen_loop</code></td>
+          <td><span class="badge b-vhl">Hoàng Long</span></td>
+          <td><code>listen_sock.recvfrom(1024)</code> (timeout <code>1.0s</code>)</td>
+          <td>Nhận gói <code>HELLO</code>, bỏ qua gói sai định dạng và gói tự gửi, cập nhật <code>PeerTable</code> và xóa người im lặng quá 10 giây.</td>
+        </tr>
+        <tr>
+          <td><code>accept_loop</code></td>
+          <td><span class="badge b-vl">Việt Long</span></td>
+          <td><code>server_sock.accept()</code> (timeout <code>1.0s</code>)</td>
+          <td>Lắng nghe kết nối TCP đến <code>--port</code>; mỗi kết nối mới lại sinh một luồng <code>tcp-recv-&lt;ip&gt;:&lt;port&gt;</code> riêng.</td>
+        </tr>
+        <tr>
+          <td><code>tcp-recv-*</code> / <code>tcp-chat-*</code><br>(<code>_recv_loop</code>)</td>
+          <td><span class="badge b-vl">Việt Long</span></td>
+          <td><code>recv_line(conn)</code></td>
+          <td>Đọc từng dòng lệnh <code>MSG</code>, <code>FILE</code>, <code>BYE</code>. Với <code>MSG</code> thì lưu lịch sử/đếm chưa đọc; với <code>FILE</code> thì giao socket cho <code>receive_file()</code>.</td>
+        </tr>
+        <tr>
+          <td><code>file-send-&lt;filename&gt;</code></td>
+          <td><span class="badge b-vhl">Hoàng Long</span></td>
+          <td>Đọc đĩa &amp; <code>sock.sendall()</code></td>
+          <td>Mở một kết nối TCP riêng để gửi file theo từng khối 64 KB, không chặn bất kỳ cuộc chat nào.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3.2 Bảng bảo vệ dữ liệu dùng chung (Lock &amp; Event)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 28%;">Khóa / Cờ</th>
+          <th style="width: 22%;">Nơi khai báo</th>
+          <th style="width: 50%;">Dữ liệu hoặc tài nguyên được bảo vệ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>PeerTable.lock</code></td><td><code>src/peers.py</code></td><td><code>peers</code> (dict lưu <code>Peer</code> theo tên viết thường) và <code>last_order</code> (thứ tự lần <code>/list</code> gần nhất).</td></tr>
+        <tr><td><code>DiscoveryManager.lock</code></td><td><code>src/discovery.py</code></td><td>Trạng thái <code>status</code> (<code>online</code>/<code>away</code>) và thao tác gửi trên <code>send_sock</code>.</td></tr>
+        <tr><td><code>ChatManager.lock</code></td><td><code>src/chat.py</code></td><td><code>current_peer</code>, <code>conns</code>, <code>histories</code>, <code>unread</code> và tập socket <code>all_sockets</code>.</td></tr>
+        <tr><td><code>ConsoleUI.lock</code></td><td><code>src/ui.py</code></td><td>Toàn bộ lệnh in ra <code>stdout</code> trong <code>show_message</code>, <code>show_system</code>, <code>show_chat</code>, <code>show_error</code>, <code>show_progress</code>.</td></tr>
+        <tr><td><code>stop_event</code></td><td><code>lanchat.py</code></td><td><code>threading.Event</code> chung báo dừng cho mọi vòng lặp nền và luồng gửi/nhận file khi thoát.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3.3 Quy tắc chống treo chương trình (Deadlock)</h2>
+    <p>Khi nhiều luồng cùng cập nhật dữ liệu và in thông báo, nếu một luồng giữ <code>ChatManager.lock</code> rồi gọi thẳng <code>ui.show_*()</code> (sẽ xin <code>ConsoleUI.lock</code>) trong khi luồng khác làm ngược lại, chương trình có thể bị khóa chết. Nhóm thống nhất quy tắc: <strong>chỉ đọc/ghi biến dùng chung bên trong <code>with self.lock:</code>, tạo sẵn chuỗi thông báo, nhả khóa rồi mới gọi in màn hình hoặc gửi/nhận mạng</strong>.</p>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 112" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif">
+        <!-- Bad -->
+        <rect x="14" y="10" width="352" height="92" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+        <text x="28" y="29" fill="#991b1b" font-size="9.5" font-weight="700">✕  Cách viết dễ gây Deadlock (giữ 2 khóa lồng nhau)</text>
+        <rect x="28" y="40" width="322" height="50" rx="4" fill="#ffffff" stroke="#fecaca"/>
+        <text x="38" y="57" font-family="Consolas, Liberation Mono, monospace" font-size="8.3" fill="#7f1d1d">with self.lock:                 # Đang giữ khóa dữ liệu</text>
+        <text x="38" y="71" font-family="Consolas, Liberation Mono, monospace" font-size="8.3" fill="#7f1d1d">    self.peers[key] = peer</text>
+        <text x="38" y="85" font-family="Consolas, Liberation Mono, monospace" font-size="8.3" fill="#dc2626" font-weight="700">    self.ui.show_system(...)    # Xin thêm ConsoleUI.lock!</text>
+
+        <!-- Good -->
+        <rect x="394" y="10" width="352" height="92" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+        <text x="408" y="29" fill="#166534" font-size="9.5" font-weight="700">✓  Cách nhóm áp dụng (nhả khóa trước khi in / I/O)</text>
+        <rect x="408" y="40" width="322" height="50" rx="4" fill="#ffffff" stroke="#bbf7d0"/>
+        <text x="418" y="57" font-family="Consolas, Liberation Mono, monospace" font-size="8.3" fill="#14532d">with self.lock:                 # Chỉ giữ rất ngắn</text>
+        <text x="418" y="71" font-family="Consolas, Liberation Mono, monospace" font-size="8.3" fill="#14532d">    notice = f"{name} is now online"</text>
+        <text x="418" y="85" font-family="Consolas, Liberation Mono, monospace" font-size="8.3" fill="#15803d" font-weight="700">self.ui.show_system(notice)     # Đã nhả lock rồi mới in</text>
+      </svg>
+      <div class="fig-cap"><strong>Hình 3:</strong> Nguyên tắc tránh đảo thứ tự khóa (lock-order inversion) áp dụng trong <code>PeerTable</code> và <code>ChatManager</code>.</div>
+    </div>
+
+    <h2>3.4 Khởi động sớm và thoát an toàn trong <code>lanchat.py</code></h2>
+    <ol>
+      <li><strong>Kiểm tra tham số ngay từ đầu:</strong> <code>parse_args()</code> từ chối <code>--name</code> rỗng hoặc chứa <code>|</code>, <code>\r</code>, <code>\n</code>, và bắt buộc <code>--port</code> nằm trong khoảng <code>1..65535</code> (thoát với mã lỗi <code>2</code> nếu sai).</li>
+      <li><strong>Mở socket trước khi bật luồng:</strong> <code>DiscoveryManager.__init__()</code> và <code>ChatManager.__init__()</code> bind UDP <code>9999</code> và TCP <code>--port</code> ngay trên luồng <code>Main</code>. Nếu trùng cổng TCP, chương trình báo lỗi và dừng ngay trước khi tạo bất kỳ luồng nền nào.</li>
+      <li><strong>Dọn dẹp thống nhất trong khối <code>finally:</code>:</strong> dù người dùng gõ <code>/quit</code>, bấm <code>Ctrl+C</code> (<code>KeyboardInterrupt</code>) hay gặp <code>EOFError</code>, ứng dụng luôn chạy lần lượt: <code>ui.stop()</code> → <code>stop_event.set()</code> → <code>chat.shutdown()</code> (gửi <code>BYE</code> tới các phiên đang mở rồi đóng mọi socket TCP) → <code>discovery.shutdown()</code> (đóng 2 socket UDP) → in <code>[*] Bye!</code>.</li>
+    </ol>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 4 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 5: GIAO THỨC & ĐÓNG GÓI ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">4</span>Thiết kế giao thức và đóng gói luồng byte</h1>
+
+    <h2>4.1 Vì sao TCP phải tự quy định ranh giới bản tin?</h2>
+    <p>
+      TCP không gửi từng "gói tin độc lập" như UDP mà truyền một <strong>dòng byte liên tục</strong>. Hai lệnh <code>sendall()</code> liên tiếp có thể gộp chung vào một lần <code>recv()</code> (dính gói), hoặc một bản tin dài có thể bị chia nhỏ qua nhiều lần <code>recv()</code> (tách gói). Vì vậy, nhóm tự thiết kế giao thức văn bản dùng dấu <code>|</code> để ngăn trường và ký tự xuống dòng <code>\n</code> để kết thúc mọi dòng header/lệnh trên TCP (đặt tại <code>src/protocol.py</code>).
+    </p>
+
+    <h2>4.2 Bốn loại bản tin của giao thức LanChat</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 11%;">Loại</th>
+          <th style="width: 10%;">Tầng</th>
+          <th style="width: 38%;">Định dạng trên đường truyền</th>
+          <th style="width: 41%;">Quy tắc kiểm tra hợp lệ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>HELLO</code></td>
+          <td><span class="badge b-udp">UDP</span></td>
+          <td><code>HELLO|&lt;username&gt;|&lt;tcp_port&gt;|&lt;status&gt;</code></td>
+          <td>Đúng 4 trường; <code>username</code> khác rỗng và không chứa <code>|</code>, <code>\r</code>, <code>\n</code>; <code>tcp_port</code> trong <code>1..65535</code>; <code>status</code> ∈ {<code>online</code>, <code>away</code>}.</td>
+        </tr>
+        <tr>
+          <td><code>MSG</code></td>
+          <td><span class="badge b-tcp">TCP</span></td>
+          <td><code>MSG|&lt;sender&gt;|&lt;utf-8 text&gt;\n</code></td>
+          <td>Tối thiểu 3 phần tử sau <code>split("|")</code>; nội dung không chứa <code>\r</code>/<code>\n</code>. Dùng <code>"|".join(parts[2:])</code> để <strong>giữ nguyên dấu <code>|</code></strong> trong tin nhắn.</td>
+        </tr>
+        <tr>
+          <td><code>FILE</code></td>
+          <td><span class="badge b-tcp">TCP</span></td>
+          <td><code>FILE|&lt;sender&gt;|&lt;filename&gt;|&lt;size&gt;\n</code><br><code>&lt;đúng size byte nhị phân&gt;</code></td>
+          <td>Header đúng 4 trường, <code>size &gt;= 0</code> là số nguyên; ngay sau byte <code>\n</code> là dữ liệu gốc của file dài đúng <code>size</code> byte.</td>
+        </tr>
+        <tr>
+          <td><code>BYE</code></td>
+          <td><span class="badge b-tcp">TCP</span></td>
+          <td><code>BYE|&lt;username&gt;\n</code></td>
+          <td>Đúng 2 trường; báo cho phía bên kia biết người dùng rời cuộc chat hoặc thoát ứng dụng.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4.3 Minh họa ranh giới gói tin <code>FILE</code> trên luồng TCP</h2>
+    <div class="fig">
+      <svg viewBox="0 0 760 118" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif">
+        <!-- Byte stream bar -->
+        <rect x="20" y="28" width="90" height="36" rx="4" fill="#1e3a5f"/>
+        <text x="65" y="50" text-anchor="middle" fill="#fff" font-family="Consolas, Liberation Mono, monospace" font-size="10.5" font-weight="700">FILE|</text>
+
+        <rect x="112" y="28" width="92" height="36" rx="4" fill="#3b82f6"/>
+        <text x="158" y="50" text-anchor="middle" fill="#fff" font-family="Consolas, Liberation Mono, monospace" font-size="9.5" font-weight="700">Alice|</text>
+
+        <rect x="206" y="28" width="128" height="36" rx="4" fill="#2563eb"/>
+        <text x="270" y="50" text-anchor="middle" fill="#fff" font-family="Consolas, Liberation Mono, monospace" font-size="9.5" font-weight="700">slides.pdf|</text>
+
+        <rect x="336" y="28" width="84" height="36" rx="4" fill="#1d4ed8"/>
+        <text x="378" y="50" text-anchor="middle" fill="#fff" font-family="Consolas, Liberation Mono, monospace" font-size="9.5" font-weight="700">204800</text>
+
+        <rect x="422" y="28" width="38" height="36" rx="4" fill="#d97706"/>
+        <text x="441" y="50" text-anchor="middle" fill="#fff" font-family="Consolas, Liberation Mono, monospace" font-size="10.5" font-weight="700">\n</text>
+
+        <rect x="462" y="28" width="278" height="36" rx="4" fill="#0f766e"/>
+        <text x="601" y="45" text-anchor="middle" fill="#fff" font-size="9.6" font-weight="700">Dữ liệu nhị phân gốc của file (raw bytes)</text>
+        <text x="601" y="58" text-anchor="middle" fill="#ccfbf1" font-family="Consolas, Liberation Mono, monospace" font-size="8.4">đúng 204800 byte (đọc từng khối ≤ 64 KB)</text>
+
+        <!-- Brackets below -->
+        <line x1="20" y1="76" x2="458" y2="76" stroke="#1e3a5f" stroke-width="1.6"/>
+        <line x1="20" y1="71" x2="20" y2="81" stroke="#1e3a5f" stroke-width="1.6"/>
+        <line x1="458" y1="71" x2="458" y2="81" stroke="#1e3a5f" stroke-width="1.6"/>
+        <text x="239" y="96" text-anchor="middle" fill="#1e3a5f" font-size="8.8" font-weight="700">recv_line(sock): đọc 1 byte/lần, dừng ngay tại \n</text>
+        <text x="239" y="109" text-anchor="middle" fill="#64748b" font-size="7.8">(không bao giờ đọc lố sang phần nội dung file)</text>
+
+        <line x1="464" y1="76" x2="740" y2="76" stroke="#0f766e" stroke-width="1.6"/>
+        <line x1="464" y1="71" x2="464" y2="81" stroke="#0f766e" stroke-width="1.6"/>
+        <line x1="740" y1="71" x2="740" y2="81" stroke="#0f766e" stroke-width="1.6"/>
+        <text x="602" y="96" text-anchor="middle" fill="#0f766e" font-size="8.8" font-weight="700">recv_exact(sock, min(65536, còn_lại))</text>
+        <text x="602" y="109" text-anchor="middle" fill="#64748b" font-size="7.8">(lặp tới khi đủ size byte hoặc báo EOFError)</text>
+
+        <text x="441" y="19" text-anchor="middle" fill="#b45309" font-size="8" font-weight="700">Ranh giới</text>
+        <line x1="441" y1="22" x2="441" y2="27" stroke="#b45309" stroke-width="1.3"/>
+      </svg>
+      <div class="fig-cap"><strong>Hình 4:</strong> Cách <code>recv_line()</code> và <code>recv_exact()</code> phối hợp để tách chính xác header văn bản và dữ liệu file nhị phân.</div>
+    </div>
+
+    <h2>4.4 Hai hàm đọc cốt lõi và phòng chống dữ liệu xấu</h2>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span><code>recv_line(sock, max_bytes=4096)</code></span></div>
+        <p style="font-size:8.2pt; margin-bottom:4px;">Đọc <strong>từng byte một</strong> (<code>sock.recv(1)</code>) cho tới khi gặp <code>b"\n"</code>, bỏ ký tự <code>\r</code> ở cuối rồi giải mã UTF-8. Nếu socket đóng trước khi thấy <code>\n</code> thì ném <code>EOFError</code>.</p>
+        <p style="font-size:8.2pt; margin:0; color:#475569;"><strong>Chống phình bộ nhớ:</strong> nếu một dòng vượt quá <code>4096</code> byte mà chưa có <code>\n</code>, hàm ném <code>ValueError("line too long")</code> để chặn gói tin rác hoặc tấn công tràn bộ nhớ.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span><code>recv_exact(sock, length)</code></span></div>
+        <p style="font-size:8.2pt; margin-bottom:4px;">Dùng vòng lặp <code>sock.recv(length - len(data))</code> cộng dồn vào <code>bytearray</code> cho tới khi nhận đủ đúng <code>length</code> byte. Nếu <code>recv()</code> trả về <code>b""</code> giữa chừng thì ném <code>EOFError</code>.</p>
+        <p style="font-size:8.2pt; margin:0; color:#475569;"><strong>An toàn với file lớn:</strong> bên nhận file không đọc cả file vào RAM mà gọi <code>recv_exact()</code> theo từng khúc tối đa <code>64 KB</code>, ghi thẳng xuống đĩa.</p>
+      </div>
+    </div>
+
+    <p style="margin-top:4px;">
+      Tất cả các hàm tạo bản tin (<code>build_hello</code>, <code>build_msg</code>, <code>build_file</code>, <code>build_bye</code>) đều chạy qua hàm kiểm tra <code>_clean()</code>
+      để chặn tên/đường dẫn rỗng hoặc chứa <code>|</code>, <code>\r</code>, <code>\n</code>. Phía nhận dùng <code>parse_message()</code>; mọi gói sai định dạng đều bị từ chối bằng <code>ValueError</code>
+      mà không làm sập tiến trình đang chạy.
+    </p>
+
+    <h2>4.5 Các hằng số cấu hình dùng chung (<code>src/config.py</code>)</h2>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 30%;">Hằng số</th>
+          <th style="width: 22%;">Giá trị mặc định</th>
+          <th style="width: 48%;">Ý nghĩa</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>DEFAULT_UDP_PORT</code></td><td><code>9999</code></td><td>Cổng UDP cố định để mọi máy cùng nghe và phát <code>HELLO</code>.</td></tr>
+        <tr><td><code>DEFAULT_TCP_PORT</code></td><td><code>5000</code></td><td>Cổng TCP mặc định nhận kết nối chat và file (đổi được qua <code>--port</code>).</td></tr>
+        <tr><td><code>DEFAULT_BROADCAST_ADDR</code></td><td><code>"255.255.255.255"</code></td><td>Địa chỉ broadcast mặc định (offline 1 máy truyền <code>--bcast 127.255.255.255</code>).</td></tr>
+        <tr><td><code>BROADCAST_INTERVAL</code></td><td><code>3.0</code> giây</td><td>Khoảng thời gian giữa hai lần phát <code>HELLO</code> định kỳ.</td></tr>
+        <tr><td><code>PEER_TIMEOUT</code></td><td><code>10.0</code> giây</td><td>Quá 10 giây không nhận được <code>HELLO</code> thì coi như offline (chịu được mất 3 gói liên tiếp).</td></tr>
+        <tr><td><code>UDP_BUFFER_SIZE</code></td><td><code>1024</code> byte</td><td>Kích thước bộ đệm nhận 1 datagram UDP.</td></tr>
+        <tr><td><code>FILE_CHUNK_SIZE</code></td><td><code>65536</code> byte (64 KB)</td><td>Kích thước mỗi khối đọc/gửi/ghi khi truyền file.</td></tr>
+        <tr><td><code>DOWNLOADS_DIR</code></td><td><code>"downloads"</code></td><td>Thư mục lưu file nhận được.</td></tr>
+        <tr><td><code>CONNECT_TIMEOUT</code></td><td><code>5.0</code> giây</td><td>Thời gian chờ tối đa khi mở kết nối TCP tới một máy khác.</td></tr>
+        <tr><td><code>MAX_LINE_BYTES</code></td><td><code>4096</code> byte</td><td>Giới hạn độ dài tối đa của 1 dòng header hoặc tin nhắn.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 5 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 6: CHI TIẾT CÀI ĐẶT ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">5</span>Chi tiết cài đặt các phân hệ chính</h1>
+
+    <h2>5.1 Tìm kiếm người dùng &amp; trạng thái UDP <span class="badge b-vhl">Hoàng Long</span></h2>
+    <ul>
+      <li><strong>Hai socket UDP riêng biệt (<code>src/discovery.py</code>):</strong> <code>listen_sock</code> bật <code>SO_REUSEADDR = 1</code> (kèm <code>SO_REUSEPORT = 1</code> nếu hệ điều hành hỗ trợ) <strong>trước khi</strong> gọi <code>bind(("", 9999))</code> để chạy được nhiều cửa sổ trên cùng một máy. Timeout của socket là <code>1.0s</code> giúp vòng lặp <code>listen_loop()</code> định kỳ gọi <code>remove_expired()</code> và kiểm tra cờ dừng <code>stop_event</code>. Lỗi <code>ConnectionResetError</code> (<code>WinError 10054</code> trên Windows do gói ICMP Port Unreachable) được bắt bỏ qua để luồng nghe không bị chết.</li>
+      <li><strong>Phát sóng định kỳ và tức thì:</strong> <code>broadcast_loop()</code> gửi <code>HELLO</code> mỗi 3 giây. Khi người dùng gõ <code>/status online|away</code>, hàm <code>set_status()</code> cập nhật trạng thái và gọi <code>send_presence()</code> ngay lập tức để máy khác thấy thay đổi tức thì.</li>
+      <li><strong>Bảng người dùng (<code>src/peers.py</code>):</strong> <code>_handle_packet()</code> tự bỏ qua gói của chính mình khi trùng cả <code>username == self.name</code> và <code>tcp_port == self.tcp_port</code>. <code>PeerTable</code> lưu danh sách theo tên viết thường, tự tạo thông báo <code>is now online</code>, <code>is now away/online</code>, <code>went offline</code> (sau <code>10s</code>), và ghi nhớ <code>last_order</code> ở mỗi lần <code>/list</code> để <code>/chat &lt;số&gt;</code> trỏ đúng người dùng vừa xem.</li>
+    </ul>
+
+    <h2>5.2 Chat TCP nhiều người, tin chưa đọc &amp; lịch sử <span class="badge b-vl">Việt Long</span></h2>
+    <ul>
+      <li><strong>Tái sử dụng kết nối (<code>src/chat.py</code>):</strong> <code>ChatManager</code> giữ socket đang mở của từng người trong dictionary <code>self.conns</code>. Khi gõ <code>/chat &lt;tên|số&gt;</code>, nếu đã có socket với người đó thì chỉ đổi biến <code>self.current_peer</code> mà <strong>không mở kết nối TCP thừa</strong>. Nếu chưa có thì mới <code>connect()</code> (timeout <code>5.0s</code>) và chạy luồng <code>tcp-chat-&lt;peer&gt;</code>.</li>
+      <li><strong>Tin chưa đọc và phát lại lịch sử:</strong> mọi tin <code>MSG</code> đến luôn được lưu vào <code>histories[key]</code>. Nếu người dùng chưa chat ai (<code>current_peer is None</code>) hoặc đang chat đúng người gửi thì tin in thẳng ra màn hình. Nếu đang chat người khác, bộ đếm <code>unread[key]</code> tăng lên 1 và app in <code>[*] New message from &lt;sender&gt; (&lt;N&gt; unread). Type /chat &lt;sender&gt; to view.</code>. Khi chuyển sang người đó, <code>unread</code> về 0 và toàn bộ lịch sử được phát lại.</li>
+      <li><strong>An toàn khi lỗi nhập &amp; ngắt kết nối:</strong> trong <code>send_message()</code>, hàm <code>build_msg()</code> kiểm tra nội dung <strong>trước</strong> khi gọi <code>sendall()</code>, nên tin nhắn chứa xuống dòng <code>\n</code> chỉ báo lỗi tại chỗ chứ không làm đứt socket đang khỏe. Khi <code>/leave</code> hoặc tắt app, <code>_close_sock()</code> gọi <code>shutdown(SHUT_RDWR)</code> trước <code>close()</code> để đánh thức ngay luồng đang bị chặn ở <code>recv_line()</code>. Nếu đối phương sập đột ngột, <code>EOFError</code>/<code>OSError</code> được bắt để dọn socket và báo <code>&lt;peer&gt; disconnected.</code>.</li>
+    </ul>
+
+    <h2>5.3 Truyền file TCP không chặn chat <span class="badge b-vhl">Hoàng Long</span></h2>
+    <ul>
+      <li><strong>Tách riêng kết nối và luồng gửi (<code>src/filetransfer.py</code>):</strong> khi gõ <code>/send</code>, <code>send_file()</code> kiểm tra <code>os.path.isfile()</code> và tạo header ngay trên luồng gọi để báo lỗi lập tức nếu đường dẫn sai, sau đó mới chạy luồng nền <code>file-send-&lt;filename&gt;</code>. Luồng này mở một socket TCP riêng tới người nhận, gửi header rồi đọc/gửi từng khối <code>64 KB</code>, in tiến độ mỗi <code>10%</code> cho tới <code>100%  Done.</code> (hỗ trợ cả file rỗng <code>0 byte</code>).</li>
+      <li><strong>Chống ghi đè ra ngoài thư mục &amp; dọn file lỗi:</strong> khi <code>_recv_loop()</code> gặp header <code>FILE</code>, nó giao socket cho <code>receive_file()</code>. Tên file được lọc qua <code>os.path.basename(filename.replace("\\", "/")).strip()</code> và chặn <code>.</code> / <code>..</code> để ngăn path traversal (như <code>../../file</code>). File lưu trong <code>with open(save_path, "wb") as f:</code> — nhờ vậy nếu rớt mạng giữa chừng hoặc hủy khi thoát app, file handle luôn đóng xong <strong>trước khi</strong> gọi <code>os.remove(save_path)</code>, tránh lỗi <code>PermissionError</code> trên Windows.</li>
+    </ul>
+
+    <h2>5.4 Giao diện Console chống vỡ dòng &amp; Điều phối lệnh <span class="badge b-tl">Tấn Long</span></h2>
+    <ul>
+      <li><strong>Giữ nguyên dòng đang gõ (<code>src/ui.py</code>):</strong> dùng <code>prompt_toolkit.PromptSession</code> chạy bên trong <code>with patch_stdout():</code> kết hợp <code>ConsoleUI.lock</code>. Khi luồng nền in tin mới hoặc tiến độ file, <code>patch_stdout()</code> tự xóa tạm dòng prompt, in thông báo phía trên rồi vẽ lại đúng dòng <code>&gt; </code> kèm phần chữ người dùng đang gõ dở. Hàm <code>_get_session()</code> kiểm tra <code>isatty()</code> trước khi tạo <code>PromptSession()</code> và chuyển sang <code>sys.stdin.readline()</code> khi chạy qua pipe/pytest để tránh lỗi <code>NoConsoleScreenBufferError</code> trên Windows.</li>
+      <li><strong>Điều phối lệnh &amp; chặn lỗi (<code>src/commands.py</code>):</strong> tự phân nhánh 7 lệnh <code>/</code>; riêng <code>/send</code> gọi <code>arg.strip("\"'")</code> để nhận đúng đường dẫn kéo-thả có dấu ngoặc kép trên Windows. Hàm <code>_handle_line()</code> bọc <code>try...except Exception</code> để một lỗi bất ngờ khi xử lý lệnh chỉ hiện <code>[!] Error: ...</code> chứ không văng app.</li>
+    </ul>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 98" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Liberation Mono, DejaVu Sans Mono, monospace">
+        <!-- Before -->
+        <rect x="14" y="10" width="335" height="78" rx="6" fill="#0f172a"/>
+        <text x="26" y="27" fill="#94a3b8" font-family="Arial, Liberation Sans, sans-serif" font-size="8" font-weight="700">TRƯỚC khi có tin từ Bob đến</text>
+        <text x="26" y="47" fill="#e2e8f0" font-size="9">[Alice] chao ban</text>
+        <text x="26" y="65" fill="#fde047" font-size="9">&gt; minh dang go d_</text>
+
+        <!-- Arrow -->
+        <path d="M 358 49 L 398 49" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+        <text x="378" y="38" text-anchor="middle" fill="#2563eb" font-family="Arial, Liberation Sans, sans-serif" font-size="7.5" font-weight="700">patch_stdout</text>
+
+        <!-- After -->
+        <rect x="408" y="10" width="338" height="78" rx="6" fill="#0f172a"/>
+        <text x="420" y="27" fill="#94a3b8" font-family="Arial, Liberation Sans, sans-serif" font-size="8" font-weight="700">SAU khi tin đến (chèn lên trên, không vỡ chữ)</text>
+        <text x="420" y="44" fill="#e2e8f0" font-size="9">[Alice] chao ban</text>
+        <text x="420" y="59" fill="#5eead4" font-size="9">[Bob] ok gui file di!</text>
+        <text x="420" y="75" fill="#fde047" font-size="9">&gt; minh dang go d_</text>
+      </svg>
+      <div class="fig-cap"><strong>Hình 5:</strong> Minh họa cơ chế vẽ lại dòng nhập của <code>ConsoleUI</code> khi có thông báo từ luồng nền đến giữa chừng.</div>
+    </div>
+
+    <h2>5.5 Tóm tắt cơ chế xử lý các tình huống lỗi chính</h2>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 28%;">Tình huống lỗi</th>
+          <th style="width: 20%;">Nơi xử lý</th>
+          <th style="width: 52%;">Hành vi của chương trình (không bị crash)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Gõ lệnh sai / thiếu tham số / chưa <code>/chat</code></td><td><code>src/commands.py</code>, <code>src/chat.py</code></td><td>In thông báo lỗi ngắn kèm cú pháp đúng (vd: <code>Usage: /chat &lt;name|number&gt;</code>) và giữ nguyên phiên.</td></tr>
+        <tr><td>Kết nối tới người đã offline / sai cổng</td><td><code>ChatManager.open_chat()</code></td><td>Kiểm tra <code>get_peer()</code> trước; nếu <code>connect()</code> timeout (<code>5.0s</code>) hoặc bị từ chối thì báo <code>[!] Could not connect...</code>.</td></tr>
+        <tr><td>Đối phương tắt đột ngột (không gửi <code>BYE</code>)</td><td><code>ChatManager._recv_loop()</code></td><td>Bắt <code>EOFError</code> / <code>OSError</code>, gọi <code>_remove_conn()</code> dọn socket khỏi <code>conns</code> và báo <code>[*] &lt;peer&gt; disconnected.</code>.</td></tr>
+        <tr><td>File không tồn tại / đứt mạng khi nhận</td><td><code>src/filetransfer.py</code></td><td>Báo <code>File not found</code> trước khi mở luồng; nếu đứt khi nhận thì đóng file bằng <code>with</code> rồi gọi <code>os.remove()</code> xóa file dở.</td></tr>
+        <tr><td>Gói UDP rác / tên file độc hại <code>../../</code></td><td><code>discovery.py</code>, <code>filetransfer.py</code></td><td>Bỏ qua datagram UDP lỗi; lọc tên file qua <code>os.path.basename()</code> và chặn <code>.</code>, <code>..</code> để chỉ ghi trong <code>downloads/</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 6 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 7: WIRESHARK UDP ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">6</span>Phân tích gói tin bằng Wireshark</h1>
+
+    <p>
+      Nhóm thực hiện bắt gói tin thực tế trên Windows với <strong>2 tiến trình chạy trên cùng một máy</strong>:
+      <code>Alice</code> (<code>--port 5001</code>) và <code>Bob</code> (<code>--port 5002</code>), cùng truyền cờ
+      <code>--bcast 127.255.255.255</code> để toàn bộ lưu lượng UDP broadcast và TCP đi qua giao diện
+      <strong><code>Adapter for loopback traffic capture</code></strong> (Npcap Loopback Adapter).
+      Chi tiết các bước thực hiện và bảng kiểm tra được lưu trong <code>docs/wireshark/</code>.
+    </p>
+
+    <h2>6.1 Gói tin UDP Broadcast Discovery (Display Filter: <code>udp.port == 9999</code>)</h2>
+
+    <div class="fig">
+      <img src="../wireshark/udp_broadcast_hello.png" alt="Wireshark UDP Broadcast Hello">
+      <div class="fig-cap"><strong>Hình 6:</strong> Ảnh chụp Wireshark bắt gói UDP Broadcast <code>HELLO|Alice|5001|online</code> và gói đổi trạng thái <code>away</code> (lưu tại <code>docs/wireshark/udp_broadcast_hello.png</code>).</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Trường quan sát (Frame 367474)</th>
+          <th style="width: 28%;">Giá trị trên Wireshark</th>
+          <th style="width: 48%;">Ý nghĩa đối chiếu với mã nguồn</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Interface / Tầng 2</strong></td><td><code>Null/Loopback</code> (55 bytes)</td><td>Do chạy loopback; trên mạng Wi-Fi/LAN thật sẽ là <code>Ethernet II</code> với MAC đích <code>ff:ff:ff:ff:ff:ff</code>.</td></tr>
+        <tr><td><strong>IPv4 Src → Dst</strong></td><td><code>127.0.0.1</code> → <code>127.255.255.255</code></td><td>Địa chỉ broadcast loopback truyền từ cờ <code>--bcast 127.255.255.255</code>.</td></tr>
+        <tr><td><strong>UDP Src Port → Dst Port</strong></td><td><code>52133</code> → <code>9999</code></td><td>Cổng nguồn tạm do OS cấp cho <code>send_sock</code>; cổng đích cố định <code>DEFAULT_UDP_PORT = 9999</code>.</td></tr>
+        <tr><td><strong>UDP Payload (Data)</strong></td><td><code>HELLO|Alice|5001|online</code> (<code>23 byte</code>)</td><td>Đúng 4 trường UTF-8 tạo bởi <code>build_hello()</code>: tiền tố, tên, cổng TCP nghe, trạng thái.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Bảng kiểm chứng chu kỳ phát 3 giây và cập nhật tức thì khi <code>/status away</code></h3>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 17%;">Người gửi (port)</th>
+          <th style="width: 41%;">Các mốc thời gian bắt được (giây)</th>
+          <th style="width: 13%;">Độ dài (Data)</th>
+          <th style="width: 29%;">Nhận xét</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Alice (<code>52133</code>)</td>
+          <td><code>8.770</code> → <code>11.777</code> → <code>14.780</code> → <code>17.788</code> → <code>20.790</code> → <code>23.801</code></td>
+          <td><code>23 byte</code></td>
+          <td>Cách nhau đều <strong>~3.00 s</strong> (<code>BROADCAST_INTERVAL = 3.0</code>) với trạng thái <code>online</code>.</td>
+        </tr>
+        <tr>
+          <td>Alice (<code>52133</code>)</td>
+          <td><strong><code>24.866</code></strong> (chỉ <code>~1.07 s</code> sau gói <code>23.801</code>)</td>
+          <td><code>21 byte</code></td>
+          <td>Gửi <strong>ngay lập tức</strong> khi gõ <code>/status away</code> (giảm 2 byte: <code>online</code> → <code>away</code>).</td>
+        </tr>
+        <tr>
+          <td>Alice (<code>52133</code>)</td>
+          <td><code>26.809</code> → <code>29.816</code> → <code>32.831</code> → <code>35.837</code> → <code>38.837</code></td>
+          <td><code>21 byte</code></td>
+          <td>Quay lại chu kỳ đều <strong>~3.00 s</strong> của luồng nền <code>broadcast_loop</code>.</td>
+        </tr>
+        <tr>
+          <td>Bob (<code>52536</code>)</td>
+          <td><code>11.496</code> → <code>14.495</code> → <code>17.496</code> → <code>20.505</code> → ... → <code>41.566</code></td>
+          <td><code>21 byte</code></td>
+          <td>Khớp độ dài chuỗi <code>HELLO|Bob|5002|online</code> (21 byte), lặp lại đều mỗi ~3.00 s.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout green">
+      <strong>Kết luận từ gói UDP:</strong> Hai tiến trình cùng lắng nghe được trên cổng UDP <code>9999</code> nhờ <code>SO_REUSEADDR</code>, phát đúng định dạng 4 trường theo chu kỳ 3 giây và cập nhật ngay lập tức khi đổi trạng thái (<code>set_status()</code> gọi thẳng <code>send_presence()</code> mà không chờ hết hẹn giờ).
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 7 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 8: WIRESHARK TCP ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">6</span>Phân tích gói tin bằng Wireshark (tiếp theo)</h1>
+
+    <h2>6.2 Bắt tay 3 bước TCP &amp; truyền tin nhắn (Display Filter: <code>tcp.port == 5002</code>)</h2>
+
+    <div class="fig">
+      <img src="../wireshark/tcp_three_way_handshake.png" alt="Wireshark TCP Three-Way Handshake">
+      <div class="fig-cap"><strong>Hình 7:</strong> Ảnh chụp Wireshark bắt tay 3 bước TCP và trao đổi gói <code>MSG|Alice|hello\n</code> tới cổng nghe <code>5002</code> của Bob (lưu tại <code>docs/wireshark/tcp_three_way_handshake.png</code>).</div>
+    </div>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 156" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif">
+        <defs>
+          <marker id="tb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1.2 L9 5 L0 8.8 z" fill="#1d4ed8"/>
+          </marker>
+          <marker id="tg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0f766e"/>
+          </marker>
+        </defs>
+        <text x="155" y="16" text-anchor="middle" fill="#1e3a5f" font-size="10" font-weight="700">Alice — 127.0.0.1:61839</text>
+        <text x="605" y="16" text-anchor="middle" fill="#1e3a5f" font-size="10" font-weight="700">Bob — 127.0.0.1:5002</text>
+        <line x1="155" y1="22" x2="155" y2="148" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="605" y1="22" x2="605" y2="148" stroke="#64748b" stroke-width="1.5"/>
+
+        <!-- 1 SYN -->
+        <line x1="155" y1="36" x2="600" y2="36" stroke="#1d4ed8" stroke-width="1.4" marker-end="url(#tb)"/>
+        <text x="380" y="32" text-anchor="middle" fill="#1e3a8a" font-size="8.2" font-weight="700">#193134  [SYN]  Seq=0  Win=65535  MSS=65495  WS=256  SACK_PERM</text>
+        <!-- 2 SYN ACK -->
+        <line x1="605" y1="54" x2="160" y2="54" stroke="#0f766e" stroke-width="1.4" marker-end="url(#tg)"/>
+        <text x="380" y="50" text-anchor="middle" fill="#115e59" font-size="8.2" font-weight="700">#193135  [SYN, ACK]  Seq=0  Ack=1  Win=65535  MSS=65495  WS=256</text>
+        <!-- 3 ACK -->
+        <line x1="155" y1="72" x2="600" y2="72" stroke="#1d4ed8" stroke-width="1.4" marker-end="url(#tb)"/>
+        <text x="380" y="68" text-anchor="middle" fill="#1e3a8a" font-size="8.2" font-weight="700">#193136  [ACK]  Seq=1  Ack=1  Len=0   (ESTABLISHED)</text>
+
+        <!-- Separator -->
+        <rect x="65" y="79" width="630" height="1" fill="#e2e8f0"/>
+
+        <!-- 4 PSH ACK Alice -->
+        <line x1="155" y1="96" x2="600" y2="96" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#tb)"/>
+        <text x="380" y="92" text-anchor="middle" fill="#1e3a8a" font-size="8.2" font-weight="700">#196382  [PSH, ACK]  Seq=1  Ack=1  Len=16  →  MSG|Alice|hello\n</text>
+        <!-- 5 ACK Bob -->
+        <line x1="605" y1="113" x2="160" y2="113" stroke="#0f766e" stroke-width="1.4" marker-end="url(#tg)"/>
+        <text x="380" y="109" text-anchor="middle" fill="#115e59" font-size="8.2">#196383  [ACK]  Seq=1  Ack=17  Len=0   (1 + 16 byte đã nhận đủ)</text>
+        <!-- 6 PSH ACK Bob -->
+        <line x1="605" y1="130" x2="160" y2="130" stroke="#0f766e" stroke-width="1.6" marker-end="url(#tg)"/>
+        <text x="380" y="126" text-anchor="middle" fill="#115e59" font-size="8.2" font-weight="700">#283569  [PSH, ACK]  Seq=1  Ack=17  Len=11  (gói Bob gửi lại)</text>
+        <!-- 7 ACK Alice -->
+        <line x1="155" y1="146" x2="600" y2="146" stroke="#1d4ed8" stroke-width="1.4" marker-end="url(#tb)"/>
+        <text x="380" y="142" text-anchor="middle" fill="#1e3a8a" font-size="8.2">#283572  [ACK]  Seq=17  Ack=12  Len=0   (1 + 11 byte đã nhận đủ)</text>
+
+        <!-- Phase labels -->
+        <text x="58" y="57" text-anchor="middle" fill="#4338ca" font-size="7.6" font-weight="700">Bắt tay</text>
+        <text x="58" y="67" text-anchor="middle" fill="#4338ca" font-size="7.6" font-weight="700">3 bước</text>
+        <text x="58" y="120" text-anchor="middle" fill="#0f766e" font-size="7.6" font-weight="700">Truyền</text>
+        <text x="58" y="130" text-anchor="middle" fill="#0f766e" font-size="7.6" font-weight="700">dữ liệu</text>
+      </svg>
+      <div class="fig-cap"><strong>Hình 8:</strong> Sơ đồ dòng thời gian TCP dựng lại chính xác từ 7 frame trong ảnh chụp Wireshark (<code>tcp_three_way_handshake.png</code>).</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 11%;">Frame</th>
+          <th style="width: 16%;">Chiều</th>
+          <th style="width: 13%;">Cờ (Flags)</th>
+          <th style="width: 19%;">Seq / Ack / Len</th>
+          <th style="width: 41%;">Giải thích ngắn</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>193134</code></td><td><code>61839 → 5002</code></td><td><code>[SYN]</code></td><td><code>Seq=0, Len=0</code></td><td><code>ChatManager.open_chat()</code> gọi <code>connect()</code> tới cổng nghe <code>5002</code> của Bob, thương lượng <code>MSS=65495</code>, <code>WS=256</code>.</td></tr>
+        <tr><td><code>193135</code></td><td><code>5002 → 61839</code></td><td><code>[SYN, ACK]</code></td><td><code>Seq=0, Ack=1</code></td><td><code>server_sock</code> chấp nhận và xác nhận <code>SYN</code> của Alice (<code>Ack</code> tăng lên <code>1</code>).</td></tr>
+        <tr><td><code>193136</code></td><td><code>61839 → 5002</code></td><td><code>[ACK]</code></td><td><code>Seq=1, Ack=1</code></td><td>Hoàn tất bắt tay 3 bước — kết nối chuyển sang <code>ESTABLISHED</code>.</td></tr>
+        <tr><td><code>196382</code></td><td><code>61839 → 5002</code></td><td><code>[PSH, ACK]</code></td><td><code>Seq=1, Len=16</code></td><td>Gửi chuỗi UTF-8 <code>MSG|Alice|hello\n</code> (đúng 16 byte, byte cuối <code>0x0a</code> là <code>\n</code>).</td></tr>
+        <tr><td><code>196383</code></td><td><code>5002 → 61839</code></td><td><code>[ACK]</code></td><td><code>Ack=17, Len=0</code></td><td>Bob xác nhận đã nhận đủ 16 byte (<code>1 + 16 = 17</code>).</td></tr>
+        <tr><td><code>283569</code></td><td><code>5002 → 61839</code></td><td><code>[PSH, ACK]</code></td><td><code>Seq=1, Len=11</code></td><td>Bob gửi dữ liệu 11 byte ngược lại cho Alice trên <strong>cùng kết nối TCP</strong>.</td></tr>
+        <tr><td><code>283572</code></td><td><code>61839 → 5002</code></td><td><code>[ACK]</code></td><td><code>Ack=12, Len=0</code></td><td>Alice xác nhận đã nhận đủ 11 byte (<code>1 + 11 = 12</code>).</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout amber">
+      <strong>Ghi chú trung thực về phạm vi ảnh chụp:</strong> Ảnh Hình 7 được chụp khi Wireshark vẫn đang ghi (<em>live capture in progress</em>), trước khi Alice gõ <code>/leave</code>, nên ảnh hiển thị trọn vẹn 3 bước bắt tay và trao đổi dữ liệu hai chiều nhưng chưa chứa cặp <code>BYE|Alice\n</code> và <code>[FIN, ACK]</code> đóng kết nối. Ngoài ra, vì <code>ChatManager</code> lưu socket trong <code>conns</code>, việc chuyển qua lại <code>/chat</code> với người khác và quay về Bob không phải lặp lại bắt tay 3 bước.
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 8 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 9: LỖI & CÁCH XỬ LÝ ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">7</span>Các lỗi gặp phải và cách xử lý</h1>
+    <p>
+      Bảng dưới đây tổng hợp <strong>12 vấn đề thực tế</strong> nhóm đã gặp trong quá trình lập trình, ghép nối và chạy thử trên Windows (cả trên 1 máy lẫn 2 laptop qua Wi-Fi). Chi tiết đầy đủ được lưu tại <code>docs/problems_log.md</code>.
+    </p>
+
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 4%;">#</th>
+          <th style="width: 14%;">Phân hệ</th>
+          <th style="width: 26%;">Vấn đề gặp phải</th>
+          <th style="width: 25%;">Nguyên nhân gốc</th>
+          <th style="width: 31%;">Cách khắc phục</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><span class="badge b-vhl">Discovery</span></td>
+          <td>Mở nhiều cửa sổ trên 1 máy bị lỗi <code>Address already in use</code> ở UDP 9999.</td>
+          <td>Mặc định hệ điều hành không cho nhiều socket bind cùng cổng UDP.</td>
+          <td>Bật <code>SO_REUSEADDR = 1</code> (và <code>SO_REUSEPORT</code> nếu có) <strong>trước</strong> <code>bind(("", 9999))</code>.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><span class="badge b-vhl">Discovery</span></td>
+          <td>Windows văng <code>WinError 10054</code>; máy offline không gửi tới <code>255.255.255.255</code> được.</td>
+          <td>Windows đổi gói ICMP Port Unreachable thành <code>ConnectionResetError</code> khi <code>recvfrom()</code>; offline cần loopback broadcast.</td>
+          <td>Bắt bỏ qua <code>ConnectionResetError</code> trong <code>listen_loop()</code> và hỗ trợ cờ <code>--bcast 127.255.255.255</code>.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><span class="badge b-vhl">Discovery</span></td>
+          <td>Demo 2 laptop cùng Wi-Fi nhưng máy A thấy B còn B không thấy A.</td>
+          <td>Máy A có thêm card ảo (Radmin VPN / VMware) nên Windows đẩy gói <code>255.255.255.255</code> đi nhầm card.</td>
+          <td>Truyền thẳng địa chỉ broadcast của card Wi-Fi (vd: <code>--bcast 10.44.53.255</code>) và mở firewall / tắt card VPN.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><span class="badge b-vhl">File Transfer</span></td>
+          <td>Đọc header <code>FILE</code> bằng <code>recv(4096)</code> làm mất/hỏng phần đầu dữ liệu file.</td>
+          <td>TCP là dòng byte liền mạch; 1 lần <code>recv(4096)</code> có thể đọc vượt qua dấu <code>\n</code> vào vùng nhị phân.</td>
+          <td>Viết <code>recv_line()</code> đọc từng byte tới <code>\n</code>, sau đó đọc nội dung file bằng <code>recv_exact()</code> theo từng khối 64 KB.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><span class="badge b-vhl">File Transfer</span></td>
+          <td>Xóa file dở trên Windows khi đứt mạng bị lỗi <code>PermissionError</code>.</td>
+          <td>Windows không cho phép xóa tập tin khi file handle còn đang mở.</td>
+          <td>Mở file bằng <code>with open(save_path, "wb") as f:</code> để tự đóng handle trước khi gọi <code>os.remove(save_path)</code> trong <code>except</code>.</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><span class="badge b-vl">Protocol</span></td>
+          <td>Bản nháp <code>protocol.py</code> thiếu <code>&lt;status&gt;</code> trong <code>HELLO</code>, thiếu <code>recv_line()</code> và <code>lanchat.py</code> import sai tên module.</td>
+          <td>Phiên bản khung đầu tiên chưa khớp đề bài và cấu trúc gói <code>src/</code>.</td>
+          <td>Viết lại <code>src/protocol.py</code> chuẩn 4 trường cho <code>HELLO</code>/<code>FILE</code> kèm <code>recv_line()</code>; cập nhật import trong <code>lanchat.py</code>.</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><span class="badge b-vl">TCP Chat</span></td>
+          <td>Đổi <code>/chat</code> sang người mới làm ngắt kết nối cũ và mất tin nhắn gửi nền.</td>
+          <td>Thiết kế ban đầu đóng socket cũ mỗi lần đổi đối tượng chat.</td>
+          <td>Lưu các socket đang mở vào <code>ChatManager.conns</code> kèm <code>histories</code> và <code>unread</code>.</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><span class="badge b-vl">TCP Chat</span></td>
+          <td>Luồng <code>recv()</code> bị kẹt không thoát khi gọi <code>/leave</code> hoặc <code>shutdown()</code>.</td>
+          <td>Gọi <code>close()</code> từ luồng khác không phải lúc nào cũng đánh thức luồng đang chờ trong <code>recv()</code>.</td>
+          <td>Tạo hàm <code>_close_sock()</code> gọi <code>sock.shutdown(SHUT_RDWR)</code> trước rồi mới gọi <code>sock.close()</code>.</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><span class="badge b-vl">TCP Chat</span></td>
+          <td>Gửi tin chứa ký tự xuống dòng <code>\n</code> làm đứt kết nối TCP đang khỏe.</td>
+          <td>Gọi <code>build_msg()</code> chung khối <code>try</code> với <code>sendall()</code> nên <code>ValueError</code> bị xử lý nhầm như lỗi mạng.</td>
+          <td>Tách kiểm tra <code>build_msg()</code> ra trước <code>sendall()</code> để chỉ báo lỗi nhập liệu và giữ nguyên socket.</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><span class="badge b-tl">Đa luồng</span></td>
+          <td>Nguy cơ deadlock giữa khóa dữ liệu và <code>ConsoleUI.lock</code>.</td>
+          <td>Gọi <code>ui.show_*()</code> khi vẫn đang giữ <code>PeerTable.lock</code> hoặc <code>ChatManager.lock</code>.</td>
+          <td>Tính toán dữ liệu và tạo chuỗi thông báo trong <code>with self.lock:</code>, nhả khóa rồi mới gọi <code>ui.show_*()</code>.</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td><span class="badge b-tl">Console UI</span></td>
+          <td>Luồng nền in đè làm vỡ dòng đang gõ dở; các luồng in xen kẽ ký tự.</td>
+          <td><code>input()</code> chặn luồng và không biết vùng người dùng đang gõ; ghi thẳng <code>stdout</code> không có khóa.</td>
+          <td>Dùng <code>prompt_toolkit</code> (<code>PromptSession</code> + <code>patch_stdout()</code>) và bọc toàn bộ output bằng <code>ConsoleUI.lock</code>.</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td><span class="badge b-tl">Console UI</span></td>
+          <td>Khởi tạo <code>PromptSession()</code> khi chạy test bị <code>NoConsoleScreenBufferError</code>; <code>/send "C:\..."</code> báo không thấy file.</td>
+          <td><code>Win32Output</code> đòi buffer console thật khi tạo phiên; Windows kéo-thả đường dẫn kèm dấu ngoặc kép.</td>
+          <td>Khởi tạo lười trong <code>_get_session()</code> chỉ khi <code>isatty()</code> đúng (fallback <code>stdin.readline()</code>); gọi <code>arg.strip("\"'")</code> ở <code>/send</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Bài học kỹ thuật lớn nhất của nhóm:</strong> Lập trình socket đa luồng trên Windows khác đáng kể so với môi trường lý thuyết — từ cách Windows khóa file đang mở, xử lý <code>WinError 10054</code>, chuyển hướng gói broadcast qua VPN ảo cho tới buffer console của <code>prompt_toolkit</code>. Việc tách lớp rõ ràng và có bộ test tự động giúp cô lập lỗi nhanh, sửa gọn mà không phá vỡ phần của thành viên khác.
+    </div>
+
+    <h2>7.1 Đối chiếu nhanh với các yêu cầu đề bài</h2>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 38%;">Tiêu chí chấm điểm (Rubric)</th>
+          <th style="width: 10%; text-align:center;">Tỷ trọng</th>
+          <th style="width: 52%;">Bằng chứng đáp ứng trong repo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>UDP discovery, online list, status</td><td style="text-align:center;"><strong>15%</strong></td><td><code>HELLO</code> mỗi 3s, timeout 10s, <code>online</code>/<code>away</code> gửi ngay, lọc gói tự gửi (<code>discovery.py</code>, <code>peers.py</code>).</td></tr>
+        <tr><td>TCP chat (nhiều người, gửi/nhận bất kỳ lúc nào)</td><td style="text-align:center;"><strong>20%</strong></td><td>Giữ <code>conns</code>, <code>histories</code>, đếm <code>unread</code>, phát lại lịch sử khi <code>/chat</code> (<code>chat.py</code>).</td></tr>
+        <tr><td>Truyền file có tiến độ, lưu đúng <code>downloads/</code></td><td style="text-align:center;"><strong>15%</strong></td><td>Socket TCP riêng + luồng nền, tiến độ mỗi 10%, file 0 byte, xóa file dở (<code>filetransfer.py</code>).</td></tr>
+        <tr><td>Console UI không vỡ chữ khi tin đến</td><td style="text-align:center;"><strong>15%</strong></td><td><code>PromptSession</code> + <code>patch_stdout()</code> + <code>ConsoleUI.lock</code> (<code>ui.py</code>).</td></tr>
+        <tr><td>Thiết kế giao thức &amp; framing</td><td style="text-align:center;"><strong>10%</strong></td><td><code>HELLO</code>/<code>MSG</code>/<code>FILE</code>/<code>BYE</code>, <code>recv_line()</code> + <code>recv_exact()</code> (<code>protocol.py</code>).</td></tr>
+        <tr><td>Xử lý lỗi &amp; ổn định</td><td style="text-align:center;"><strong>10%</strong></td><td>Peer offline, đứt đột ngột, file lỗi, sai lệnh, sai CLI, thoát sạch <code>finally</code>.</td></tr>
+        <tr><td>Báo cáo &amp; Wireshark</td><td style="text-align:center;"><strong>10%</strong></td><td>Báo cáo 10 trang kèm sơ đồ vector, 2 ảnh Wireshark và số liệu khớp thực tế.</td></tr>
+        <tr><td>Demo &amp; chất lượng code</td><td style="text-align:center;"><strong>5%</strong></td><td>Code tối giản 961 dòng, dễ giải thích, 24/24 test pass, sẵn kịch bản demo 10 phút.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 9 / 10</span>
+  </div>
+</div>
+
+<!-- ==================== TRANG 10: KIỂM THỬ, HẠN CHẾ & KẾT LUẬN ==================== -->
+<div class="page">
+  <div class="page-head">
+    <span>LanChat_Socket — Báo cáo Đồ án Lập trình Socket (UDP &amp; TCP)</span>
+    <span>Nhóm: 25120095 – 25120096 – 25120097</span>
+  </div>
+  <div class="page-body">
+    <h1><span class="ch-num">8</span>Kiểm thử, hạn chế và kết luận</h1>
+
+    <h2>8.1 Kiểm thử tự động (<code>python -m pytest -v</code>)</h2>
+    <p>Bộ kiểm thử gồm <strong>24 bài test</strong> trên 5 file, đạt <strong>24/24 passed (0 failed)</strong> trên cả <strong>Windows (Python 3.14.2, pytest 9.2.0)</strong> lẫn <strong>Linux (Python 3.12.16)</strong>:</p>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 28%;">Tập tin kiểm thử</th>
+          <th style="width: 14%;">Phụ trách</th>
+          <th style="width: 47%;">Nội dung kiểm tra chính</th>
+          <th style="width: 11%; text-align:center;">Kết quả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>tests/test_protocol.py</code></td><td><span class="badge b-vl">Việt Long</span></td><td><code>recv_exact</code>, <code>recv_line</code> không đọc lố byte nhị phân, tạo/đọc 4 bản tin, giữ dấu <code>|</code>, chặn gói sai định dạng.</td><td style="text-align:center;"><span class="badge b-ok">8 passed</span></td></tr>
+        <tr><td><code>tests/test_discovery.py</code></td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Thông báo/tìm kiếm/timeout của <code>PeerTable</code>, discovery UDP nội bộ, <code>/status away</code>, bỏ qua gói lỗi &amp; gói tự gửi.</td><td style="text-align:center;"><span class="badge b-ok">3 passed</span></td></tr>
+        <tr><td><code>tests/test_filetransfer.py</code></td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Toàn vẹn file &amp; tiến độ %, xóa file dở khi đứt mạng, chat song song khi gửi file 1 MB, lỗi file không tồn tại.</td><td style="text-align:center;"><span class="badge b-ok">4 passed</span></td></tr>
+        <tr><td><code>tests/test_chat.py</code></td><td><span class="badge b-vl">Việt Long</span></td><td>Chat 2 chiều, <code>/chat &lt;số&gt;</code> &amp; <code>/leave</code>, đếm <code>unread</code> nhiều người &amp; in lại lịch sử, peer offline &amp; đứt đột ngột.</td><td style="text-align:center;"><span class="badge b-ok">4 passed</span></td></tr>
+        <tr><td><code>tests/test_ui_and_commands.py</code></td><td><span class="badge b-tl">Tấn Long</span></td><td>Định dạng &amp; khóa luồng <code>ConsoleUI</code>, gõ dở câu khi có tin đến, exception guard, <code>CommandDispatcher</code>, <code>parse_args()</code>.</td><td style="text-align:center;"><span class="badge b-ok">5 passed</span></td></tr>
+        <tr><td colspan="3"><strong>Tổng cộng toàn bộ bộ test tự động</strong></td><td style="text-align:center;"><strong>24 / 24</strong></td></tr>
+      </tbody>
+    </table>
+
+    <h2>8.2 Kiểm thử tích hợp &amp; chạy thực tế (18/18 kịch bản đạt)</h2>
+    <p>Tổng hợp từ <code>docs/TEST_REPORT.md</code> và <code>tests/manual_test_plan.md</code> (3 tiến trình local trên Windows + 2 laptop qua Wi-Fi/LAN):</p>
+    <table class="compact">
+      <thead>
+        <tr>
+          <th style="width: 16%;">Nhóm / Mã</th>
+          <th style="width: 22%;">Môi trường</th>
+          <th style="width: 52%;">Kịch bản &amp; kết quả ghi nhận</th>
+          <th style="width: 10%; text-align:center;">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>D-01</code>, <code>D-02</code></td><td>3 cửa sổ local &amp; 2 laptop Wi-Fi</td><td>Cả 3 tiến trình (<code>:5001–5003</code>) và 2 laptop (<code>UDP 9999</code>, <code>TCP 5000</code>) tự tìm thấy nhau và hiện đúng trong <code>/list</code>.</td><td style="text-align:center;"><span class="badge b-ok">Passed</span></td></tr>
+        <tr><td><code>D-03</code>, <code>D-04</code>, <code>D-05</code></td><td>3 cửa sổ local + gói UDP rác</td><td><code>/status away/online</code> cập nhật ngay; thoát <code>Charlie</code> → báo <code>went offline</code> sau ~10s; gửi <code>GARBAGE|123</code> bị bỏ qua an toàn.</td><td style="text-align:center;"><span class="badge b-ok">Passed</span></td></tr>
+        <tr><td><code>F-01</code>, <code>F-02</code></td><td><code>Alice → Bob</code> (file nhị phân 2 MB)</td><td>Tiến độ đạt <code>100%  Done.</code>, file nhận khớp SHA-256 file gốc; tin chat gửi trong lúc truyền vẫn tới ngay.</td><td style="text-align:center;"><span class="badge b-ok">Passed</span></td></tr>
+        <tr><td><code>F-03</code>, <code>F-04</code></td><td>Live CLI &amp; <code>pytest</code></td><td><code>/send nonexistent.pdf</code> báo lỗi sạch; đứt kết nối giữa chừng đóng handle và xóa sạch file dở.</td><td style="text-align:center;"><span class="badge b-ok">Passed</span></td></tr>
+        <tr><td><code>C-01</code>, <code>C-02</code>, <code>C-03</code></td><td>3 cửa sổ local &amp; <code>pytest</code></td><td>Chat UTF-8 kèm <code>|</code>, <code>/chat 1</code>, <code>/leave</code>, thông báo <code>(1/2 unread)</code>, in lại lịch sử, xử lý offline &amp; đứt đột ngột.</td><td style="text-align:center;"><span class="badge b-ok">Passed</span></td></tr>
+        <tr><td><code>U-01</code> – <code>U-06</code></td><td><code>PromptSession</code> + 3 local + 2 laptop</td><td>Giữ nguyên chữ <code>"hello "</code> khi có tin đến; từ chối <code>--name "a|b"</code>, <code>--port 0</code>; <code>/send "..."</code> hợp lệ; thoát sạch <code>[*] Bye!</code>.</td><td style="text-align:center;"><span class="badge b-ok">Passed</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2>8.3 Hạn chế hiện tại và hướng phát triển</h2>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span>Hạn chế đã biết (giữ code tối giản)</span></div>
+        <ol style="font-size:8pt; padding-left:15px; margin:0;">
+          <li>Nội dung <code>MSG</code> và <code>FILE</code> truyền dạng bản rõ (plaintext) trên TCP, chưa mã hóa TLS.</li>
+          <li>Nhận hai lần cùng tên file sẽ ghi đè <code>downloads/&lt;tên_file&gt;</code> thay vì tự đổi tên thành <code>(1)</code>.</li>
+          <li>Khi máy hoàn toàn offline, người dùng cần truyền tay <code>--bcast 127.255.255.255</code>.</li>
+          <li>Trong <code>DiscoveryManager.send_presence()</code>, lời gọi <code>self.ui.show_error()</code> khi gửi UDP lỗi hiện vẫn nằm trong <code>with self.lock:</code> (chỉ xảy ra lúc lỗi mạng).</li>
+        </ol>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Hướng phát triển mở rộng</span></div>
+        <ul style="font-size:8pt; padding-left:15px; margin:0;">
+          <li>Bọc kết nối TCP bằng <code>ssl</code> (TLS) để bảo mật tin nhắn và file trong mạng công cộng.</li>
+          <li>Bổ sung phòng chat nhóm (<code>/all</code>) và tự động lưu mốc thời gian gửi tin.</li>
+          <li>Tự phát hiện địa chỉ broadcast của card Wi-Fi đang hoạt động để không cần truyền <code>--bcast</code> khi máy có VPN/VMware.</li>
+          <li>Đưa lệnh in lỗi ở <code>send_presence()</code> ra ngoài khóa và tự đổi tên nếu file trùng tên trong <code>downloads/</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>8.4 Kết luận</h2>
+    <p>
+      Đồ án <strong>LanChat_Socket</strong> đã hoàn thành đầy đủ các yêu cầu về mặt chức năng và kỹ thuật:
+      tự động tìm người dùng và trạng thái trong LAN bằng <strong>UDP Broadcast</strong>, chat nhiều người kèm đếm tin chưa đọc và lưu lịch sử bằng <strong>TCP</strong>,
+      truyền file nền qua socket TCP riêng có tiến độ và xóa file lỗi, giao diện dòng lệnh chống vỡ chữ khi có tin đến, phân tích gói tin thực tế trên Wireshark,
+      xử lý lỗi ổn định và vượt qua toàn bộ <strong>24/24 bài test tự động</strong> cùng <strong>18/18 kịch bản kiểm thử tích hợp</strong>.
+      Cấu trúc mã nguồn gọn gàng, minh bạch giúp cả nhóm dễ dàng bảo trì, mở rộng và trình bày trong buổi demo trực tiếp trên hai máy tính.
+    </p>
+
+    <h3 style="margin-top:8px;">Tài liệu tham khảo</h3>
+    <ul style="font-size:8.1pt; color:#334155;">
+      <li>Brian "Beej Jorgensen" Hall — <em>Beej's Guide to Network Programming</em> (Socket API, TCP/UDP framing).</li>
+      <li>Python Software Foundation — Tài liệu chuẩn <code>socket</code>, <code>threading</code> và <code>argparse</code>.</li>
+      <li>Jonathan Slenders — Tài liệu thư viện <code>prompt_toolkit</code> (<code>PromptSession</code> và <code>patch_stdout</code>).</li>
+      <li>Kho mã nguồn và tài liệu chi tiết của nhóm: <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>docs/PROTOCOL.md</code>, <code>docs/TEST_REPORT.md</code>, <code>docs/problems_log.md</code>, <code>docs/wireshark/</code>.</li>
+    </ul>
+  </div>
+  <div class="page-foot">
+    <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
+    <span>Trang 10 / 10</span>
+  </div>
+</div>
+
+</body>
+</html>
