@@ -22,12 +22,12 @@ Automated unit and localhost integration tests cover the protocol primitives, UD
 
 **Team:** Nguyễn Văn Hoàng Long (`25120095`), Nguyễn Việt Long (`25120096`), Tạ Tấn Long (`25120097`)
 
-End-to-end multi-process verification was executed by **Tấn Long** on Windows (Python 3.14.2) by spawning 3 live `python lanchat.py` subprocesses (`Alice :5001`, `Bob :5002`, `Charlie :5003`, `--bcast 127.255.255.255`) alongside `PromptSession` + `patch_stdout()` concurrency tests. Physical two-machine LAN rehearsal items are explicitly noted as pending.
+End-to-end multi-process verification was executed by **Tấn Long** on Windows (Python 3.14.2) by spawning 3 live `python lanchat.py` subprocesses (`Alice :5001`, `Bob :5002`, `Charlie :5003`, `--bcast 127.255.255.255`) alongside `PromptSession` + `patch_stdout()` concurrency tests, followed by 2-machine Wi-Fi/LAN verification by the team.
 
 | Test ID | Environment | Tester | Status | Notes |
 | --- | --- | --- | --- | --- |
 | D-01 | Windows, 3 local `lanchat.py` instances (`--port 5001/5002/5003`) | Tấn Long | **Passed** | All 3 instances bound UDP `9999`, discovered each other, and displayed peers in `/list`. |
-| D-02 | 2+ physical PCs on same LAN/Wi-Fi | — | **Pending 2-PC LAN rehearsal** | Requires two physical machines on the same Wi-Fi/LAN subnet with Windows Firewall allowance. |
+| D-02 | 2+ physical PCs on same LAN/Wi-Fi | Team | **Passed** | Verified discovery, `/list`, and `/status` across 2 laptops on the same Wi-Fi/LAN after allowing Python through Windows Defender Firewall (UDP `9999`, TCP `5000`). |
 | D-03 | Windows, 3 local `lanchat.py` instances | Tấn Long | **Passed** | `/status away` and `/status online` propagated immediately to peers (`[*] Bob is now away` / `online`). |
 | D-04 | Windows, 3 local `lanchat.py` instances | Tấn Long | **Passed** | After `Charlie` exited via `/quit`, `Alice` emitted `[*] Charlie (127.0.0.1) went offline` after ~10 s timeout. |
 | D-05 | Windows, live `lanchat.py` + raw UDP `GARBAGE\|123` | Tấn Long | **Passed** | Malformed UDP datagram to port `9999` ignored without crashing running processes. |
@@ -43,4 +43,4 @@ End-to-end multi-process verification was executed by **Tấn Long** on Windows 
 | U-03 | Windows, live `lanchat.py` + `tests/test_ui_and_commands.py` | Tấn Long | **Passed** | `/help`, unknown command, chat without active partner, quoted `/send "..."`, and global exception guard all verified. |
 | U-04 | Windows, live `lanchat.py` subprocesses | Tấn Long | **Passed** | `--name "a\|b"` and `--port 0` rejected by `parse_args()` (exit code `2`); duplicate TCP port fails fast before starting workers. |
 | U-05 | Windows, live `lanchat.py` + `tests/test_ui_and_commands.py` | Tấn Long | **Passed** | `/quit` exited cleanly with `[*] Bye!`; `KeyboardInterrupt`/`EOFError` exit paths verified in `tests/test_ui_and_commands.py`. |
-| U-06 | Windows (3 local instances) / 2+ physical LAN PCs | Tấn Long | **Passed (1 PC, 3 instances)** / **Pending 2-PC LAN rehearsal** | Full 3-instance workflow passed end-to-end on Windows; 2-PC physical LAN run pending final team rehearsal. |
+| U-06 | Windows (3 local instances & 2 physical LAN PCs) | Team | **Passed** | Full workflow passed both across 3 local instances on 1 PC and across 2 laptops on Wi-Fi/LAN. |
