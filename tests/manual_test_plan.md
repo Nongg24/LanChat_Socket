@@ -1,47 +1,47 @@
-# Manual Test Plan
+# Kế hoạch kiểm thử thủ công
 
-## 0. Setup & Environment Matrix
+## 0. Môi trường chạy thử
 
-| Mode | Command / Configuration | Network / Firewall Notes |
+| Cách chạy | Lệnh | Lưu ý mạng / Firewall |
 | --- | --- | --- |
-| **Multiple instances on 1 PC (LAN/Wi-Fi)** | `python lanchat.py --name Alice --port 5001`<br>`python lanchat.py --name Bob --port 5002`<br>`python lanchat.py --name Charlie --port 5003` | Distinct `--name` and `--port` per terminal; all share UDP `9999` via `SO_REUSEADDR`. |
-| **Multiple instances on 1 PC (Offline)** | Same as above with `--bcast 127.255.255.255` | Broadcasts over loopback `127.255.255.255:9999` without an active Wi-Fi/LAN gateway. |
-| **2+ computers on same LAN/Wi-Fi** | `python lanchat.py --name Quan` (PC 1)<br>`python lanchat.py --name Minh` (PC 2) | Allow Python through Windows Defender Firewall (`UDP 9999` + `TCP 5000`) on Private/Public profiles. |
+| **Nhiều cửa sổ trên 1 máy (có Wi-Fi/LAN)** | `python lanchat.py --name Alice --port 5001`<br>`python lanchat.py --name Bob --port 5002`<br>`python lanchat.py --name Charlie --port 5003` | Mỗi cửa sổ khác `--name` và `--port`; cùng dùng chung UDP `9999` nhờ `SO_REUSEADDR`. |
+| **Nhiều cửa sổ trên 1 máy (offline)** | Như trên, thêm `--bcast 127.255.255.255` | Phát gói trên loopback `127.255.255.255:9999` không cần Wi-Fi/LAN. |
+| **2 máy cùng mạng LAN/Wi-Fi** | `python lanchat.py --name Quan` (máy 1)<br>`python lanchat.py --name Minh` (máy 2) | Mở Windows Firewall cho Python (`UDP 9999` và `TCP 5000`). Nếu có VPN/VMware, thêm `--bcast <broadcast_WiFi>`. |
 
-## 1. Peer Discovery & Online Status (Văn Hoàng Long)
+## 1. Tìm người dùng & Trạng thái (Hoàng Long)
 
-| ID | Scenario | Steps | Expected Result |
+| Mã | Kịch bản | Cách làm | Kết quả mong đợi |
 | --- | --- | --- | --- |
-| D-01 | Multiple instances on one PC | Start 3 instances with `--port 5001`, `5002`, `5003` (use `--bcast 127.255.255.255` if offline). | All 3 bind UDP `9999` without error; each sees the other 2 in `/list` and ignores its own broadcasts. |
-| D-02 | Two+ computers on same LAN/Wi-Fi | Start instances on Machine A and Machine B (Windows Firewall allows Python). | Within 3 s, each machine prints `[*] <peer> (<ip>) is now online` and `/list` displays remote LAN IP. |
-| D-03 | Status change (`/status`) | Run `/status away` on Peer B, then `/list` on Peer A; switch back with `/status online`. | Peer A prints `[*] B is now away` and `/list` updates the status column. |
-| D-04 | Peer timeout (10 s) | Kill or `/quit` Peer B; wait 10 s on Peer A. | Peer A prints `[*] B (<ip>) went offline` and removes B from `/list`. |
-| D-05 | Malformed UDP datagram | Send `GARBAGE\|123` to UDP port `9999` via `nc -u` or Python. | Listener ignores packet silently without crashing. |
+| D-01 | Nhiều cửa sổ trên 1 máy | Chạy 3 cửa sổ với `--port 5001`, `5002`, `5003` (offline thêm `--bcast 127.255.255.255`). | Cả 3 mở được UDP `9999`, `/list` thấy 2 người còn lại và bỏ qua gói của chính mình. |
+| D-02 | 2 máy cùng LAN/Wi-Fi | Chạy trên máy A và máy B (đã mở Firewall). | Trong ~3s, mỗi máy in `[*] <tên> (<ip>) is now online` và `/list` hiện đúng IP máy kia. |
+| D-03 | Đổi trạng thái (`/status`) | Gõ `/status away` trên máy B rồi `/list` trên máy A; đổi lại `/status online`. | Máy A báo `[*] B is now away` và cập nhật trạng thái trong `/list`. |
+| D-04 | Hết hạn 10 giây | Đóng hoặc `/quit` máy B, đợi 10s trên máy A. | Máy A báo `[*] B (<ip>) went offline` và xóa B khỏi `/list`. |
+| D-05 | Gói UDP rác | Gửi `GARBAGE\|123` vào UDP `9999`. | Chương trình bỏ qua gói lỗi, không bị sập. |
 
-## 2. File Transfer (Văn Hoàng Long)
+## 2. Gửi file (Hoàng Long)
 
-| ID | Scenario | Steps | Expected Result |
+| Mã | Kịch bản | Cách làm | Kết quả mong đợi |
 | --- | --- | --- | --- |
-| F-01 | Small & large file integrity | `/chat` a peer and `/send` a small `.txt` and a multi-MB `.pdf`/`.bin`. | Progress prints `10% ... 100%  Done.`; receiver saves in `downloads/` with identical content. |
-| F-02 | Concurrent chat during transfer | Run `/send <large_file>` and type 3 chat messages immediately while transfer runs. | Chat messages send and arrive normally without waiting for transfer completion. |
-| F-03 | Missing file error | Run `/send nonexistent.pdf`. | Prints `[!] File not found: ...`; app stays running. |
-| F-04 | Interrupted transfer cleanup | Close receiver or kill sender mid-transfer on a large file. | Receiver deletes partial file from `downloads/` and prints an error notice. |
+| F-01 | Gửi file nhỏ & lớn | `/chat` rồi `/send` 1 file `.txt` nhỏ và 1 file `.pdf`/`.bin` vài MB. | Hiện `10% ... 100%  Done.`, file nhận lưu ở `downloads/` và giống hệt file gốc. |
+| F-02 | Chat trong lúc gửi file | Gõ `/send <file_lớn>` rồi nhắn ngay 3 tin. | Tin nhắn đi và đến bình thường, không phải chờ gửi file xong. |
+| F-03 | File không tồn tại | Gõ `/send nonexistent.pdf`. | Báo `[!] File not found: ...`, app vẫn chạy. |
+| F-04 | Đứt mạng giữa chừng | Tắt bên gửi hoặc bên nhận khi đang gửi file lớn. | Bên nhận báo lỗi và tự xóa file dở trong `downloads/`. |
 
-## 3. TCP Chat & Multi-Peer Switching (Việt Long)
+## 3. Chat TCP & Chuyển nhiều người (Việt Long)
 
-| ID | Scenario | Steps | Expected Result |
+| Mã | Kịch bản | Cách làm | Kết quả mong đợi |
 | --- | --- | --- | --- |
-| C-01 | Bidirectional chat | Start Alice & Bob, run `/list` on Alice, `/chat 1` (or `/chat Bob`), exchange messages with `\|` and UTF-8 text from both terminals, then run `/leave`. | Messages arrive immediately on both sides; `/leave` sends `BYE` and displays `[*] Alice left the chat.` on Bob. |
-| C-02 | Unread notifications & switch | Bob runs `/chat Alice`, then Charlie runs `/chat Bob` and sends 2 messages; Bob then runs `/chat Charlie` and later `/chat Alice`. | Bob sees `(1 unread)` and `(2 unread)` notices without mixing Charlie's text into Alice's view; `/chat Charlie` resets unread and replays history. |
-| C-03 | Peer disconnect / offline connect | Run `/chat UnknownUser` and `/chat` to a closed/killed peer mid-conversation; send invalid `BROKEN\|x` over TCP (`nc`). | Displays clean error/disconnect notice and keeps the prompt responsive without crashing. |
+| C-01 | Chat 2 chiều | Mở Alice & Bob, `/list`, `/chat 1` (hoặc `/chat Bob`), nhắn tin tiếng Việt có dấu `\|`, rồi `/leave`. | Tin nhắn hiện ngay cả 2 bên; `/leave` gửi `BYE` và báo `[*] Alice left the chat.`. |
+| C-02 | Tin chưa đọc & đổi người chat | Bob mở `/chat Alice`, Charlie `/chat Bob` gửi 2 tin; Bob chuyển `/chat Charlie` rồi quay lại `/chat Alice`. | Bob thấy `(1 unread)` và `(2 unread)` không lẫn vào chat với Alice; `/chat Charlie` xóa đếm và in lại lịch sử. |
+| C-03 | Offline / đứt kết nối / gói lỗi | Gõ `/chat UnknownUser`, tắt ngang đối phương khi đang chat, gửi `BROKEN\|x` qua TCP. | Báo lỗi hoặc ngắt kết nối gọn gàng, app vẫn phản hồi bình thường. |
 
-## 4. Console UI & Integration (Tấn Long)
+## 4. Giao diện Console & Tích hợp (Tấn Long)
 
-| ID | Scenario | Steps | Expected Result |
+| Mã | Kịch bản | Cách làm | Kết quả mong đợi |
 | --- | --- | --- | --- |
-| U-01 | Typing while chat messages & discovery notices arrive | Open Alice & Bob; Alice runs `/chat Bob`, types `hello my fri` **without pressing Enter** while Bob sends 2 messages and Charlie joins/changes `/status away`. | Incoming `[Bob] ...` and `[*] Charlie ...` lines appear above `> hello my fri`; finishing `end` + Enter sends the intact `"hello my friend"`. |
-| U-02 | Typing while file transfer progress updates arrive | During a multi-MB `/send` transfer, type half a message on the sender console without pressing Enter while `10% .. 100%  Done.` updates print. | Progress updates appear cleanly above the prompt without breaking or losing typed characters. |
-| U-03 | Command dispatcher & invalid input handling | Run `/help`, `/status busy`, `/chat` (no arg), `/send` (no arg), `/send "path with spaces.txt"`, `/unknown`, and plain text before `/chat`. | `/help` prints all 8 commands; invalid/missing args print usage/error hints; quoted `/send` strips quotes; app stays responsive without crashing. |
-| U-04 | CLI validation & fail-fast port conflict | Launch `python lanchat.py --name "a\|b"`, `--port 0`, and a second instance reusing `--port 5001`. | CLI parser rejects invalid flags before startup; duplicate TCP port fails fast at startup without starting background threads. |
-| U-05 | Graceful shutdown (`/quit` & `Ctrl+C`) | Exit one peer with `/quit` and another with `Ctrl+C` while an active chat is open. | Peer receives `BYE` notice (`<name> left the chat.`), `stop_event` stops background threads, sockets close cleanly, and console prints `[*] Bye!`. |
-| U-06 | Full end-to-end integration (1 PC & 2+ LAN PCs) | Run full workflow (discovery -> `/list` -> `/status` -> `/chat` -> unread switch -> `/send` + concurrent chat -> `/leave` -> `/quit`) across 3 terminals on 1 PC and across 2+ LAN machines. | All features interoperate cleanly without deadlocks, garbled lines, or unhandled exceptions. |
+| U-01 | Đang gõ dở khi có tin & thông báo đến | Alice mở `/chat Bob`, gõ `hello my fri` (**chưa Enter**) trong khi Bob gửi 2 tin và Charlie đổi `/status away`. | Tin mới chèn phía trên `> hello my fri`; gõ nốt `end` + Enter gửi đúng `"hello my friend"`. |
+| U-02 | Đang gõ dở khi tiến độ file chạy | Đang `/send` file lớn, gõ dở câu khi `10% .. 100%  Done.` đang in. | Tiến độ in phía trên, không làm mất hay vỡ chữ đang gõ. |
+| U-03 | Bộ lệnh & dữ liệu nhập sai | Thử `/help`, `/status busy`, `/chat`, `/send`, `/send "file co dau cach.txt"`, `/unknown` và gõ chữ khi chưa `/chat`. | `/help` hiện đủ danh sách lệnh; lỗi nhập báo ngắn gọn; `/send "..."` bỏ dấu nháy; app không sập. |
+| U-04 | Kiểm tra tham số & trùng cổng | Chạy `--name "a\|b"`, `--port 0`, và chạy 2 cửa sổ trùng `--port 5001`. | Từ chối tham số sai ngay lúc khởi động; trùng cổng TCP báo lỗi sớm trước khi bật luồng nền. |
+| U-05 | Thoát sạch (`/quit` & `Ctrl+C`) | Thoát 1 bên bằng `/quit`, 1 bên bằng `Ctrl+C` khi đang chat. | Bên kia nhận `left the chat.`, các luồng và socket đóng sạch, in `[*] Bye!`. |
+| U-06 | Chạy tổng hợp | Chạy đủ luồng từ tìm người → `/list` → `/status` → `/chat` → `unread` → `/send` → `/leave` → `/quit` trên 3 cửa sổ local và 2 máy LAN. | Mọi tính năng phối hợp ổn định, không treo luồng, không vỡ chữ. |

@@ -1,37 +1,27 @@
-# Report Section 2 — File Transfer (TCP)
+# Báo cáo phần 2 — Truyền file (TCP)
 
-**Owner:** Nguyễn Văn Hoàng Long (Student ID: 25120095)
+**Phụ trách:** Nguyễn Văn Hoàng Long (`25120095`)
 
-## 2.1 Protocol Choice & Non-Blocking Concurrency
+## 2.1 Tách riêng kết nối để không chặn chat
+- Dùng **TCP (`SOCK_STREAM`)** vì file cần đến đầy đủ, đúng thứ tự, không mất byte nào.
+- Khi gõ `/send <file>`, `FileTransferManager.send_file()` (`src/filetransfer.py`) tạo luồng nền riêng `file-send-<filename>` và mở một **kết nối TCP riêng** tới người nhận.
+- Bên nhận chấp nhận ở `accept_loop()` và giao thẳng socket cho `receive_file()`. Vì tách khỏi socket chat nên vẫn nhắn tin bình thường ngay cả khi đang gửi file nặng.
 
-LanChat transfers files over **TCP (`SOCK_STREAM`)** rather than UDP because file payloads require reliable, in-order, corruption-free byte delivery and built-in flow/congestion control.
+## 2.2 Đóng gói & đọc đúng ranh giới dữ liệu
+```text
+FILE|<sender>|<filename>|<size_in_bytes>\n<dữ liệu nhị phân của file>
+```
+- TCP không tự chia gói nên nếu dùng `recv(4096)` đọc header thì có thể đọc lố vào dữ liệu nhị phân phía sau `\n`.
+- Phía nhận dùng `protocol.recv_line()` đọc **từng byte một** tới `\n`, sau đó lặp `protocol.recv_exact()` từng khối tối đa `64 KB` cho tới khi đủ đúng `size` byte.
 
-Crucially, file transfers must **never block interactive chatting**:
-- Outgoing `/send <file>` launches a dedicated daemon thread (`file-send-<filename>`) in `FileTransferManager.send_file()` (`src/filetransfer.py`) and opens an **independent TCP connection** to the recipient's `tcp_port`.
-- Incoming `FILE` connections are accepted by `ChatManager.accept_loop()` on their own `tcp-recv-*` thread and handed directly to `FileTransferManager.receive_file()`. Because chat messages travel over separate sockets, both peers can send and receive text messages at full responsiveness even during multi-megabyte transfers.
+## 2.3 Tiến độ & lưu file an toàn
+- **Tiến độ:** báo phần trăm mỗi `10%` và `100%  Done.` (hỗ trợ cả file rỗng `0 byte`).
+- **An toàn đường dẫn:** chỉ lấy tên file qua `os.path.basename(...)` (chuẩn hóa `\` thành `/`), chặn `.` và `..` để không ghi ra ngoài thư mục `downloads/`.
 
-## 2.2 Framing & Stream Boundary Handling
-
-TCP is an unframed byte stream, so a sender could coalesce the `FILE` header and the first bytes of file content into a single TCP segment. If the receiver used `sock.recv(4096)` to read the header, binary payload bytes could be consumed and lost from the file stream.
-
-To prevent this:
-1. The sender transmits a newline-terminated header followed immediately by exact raw file bytes:
-   ```text
-   FILE|<sender>|<filename>|<size_in_bytes>\n<raw file bytes>
-   ```
-2. On the receiving side, `protocol.recv_line(sock, max_bytes=4096)` reads **one byte at a time** until `\n`, leaving every byte of the file payload intact in the OS socket receive buffer.
-3. `FileTransferManager.receive_file()` then loops on `protocol.recv_exact(sock, min(65536, size - received))` until all `size` bytes are written (or raises `EOFError` on unexpected disconnect).
-
-## 2.3 Progress Reporting & Safe Disk Storage
-
-- **Progress Indicator**: `_send_worker()` tracks cumulative bytes sent (`sent`) and emits `ui.show_progress(filename, percent, done=...)` every `10%` and unconditionally at `100%` (`done=True`), including for 0-byte empty files.
-- **Path Traversal Sanitization**: `receive_file()` normalizes `\` to `/`, extracts only the final filename via `os.path.basename(...)`, and rejects empty, `.`, or `..` names so a malicious header like `../../evil.exe` cannot write outside `downloads/`.
-
-## 2.4 Error Handling & Partial File Cleanup
-
-| Failure Scenario | Handling in `FileTransferManager` |
+## 2.4 Xử lý lỗi & xóa file dở
+| Trường hợp lỗi | Cách xử lý |
 | --- | --- |
-| Missing file passed to `/send` | Validated synchronously via `os.path.isfile()` before spawning a thread; displays `[!] File not found: ...`. |
-| Recipient offline / unreachable | `CONNECT_TIMEOUT` or `OSError` on `connect()` is caught in `_send_worker()` and reported via `ui.show_error()`. |
-| Peer disconnects mid-transfer | `recv_exact()` raises `EOFError`; `with open(save_path, "wb")` closes the file handle (required on Windows) before `os.remove(save_path)` deletes the partial file. |
-| Transfer cancelled or app shuts down | `stop_event` aborts both sender and receiver loops cleanly; receiver deletes the incomplete file. |
+| File không tồn tại | Kiểm tra `os.path.isfile()` ngay trước khi tạo luồng, báo `[!] File not found: ...`. |
+| Người nhận offline / không kết nối được | Bắt `OSError` / timeout trong `_send_worker()` và báo lỗi. |
+| Đứt mạng giữa chừng | `recv_exact()` ném `EOFError`; khối `with open(...)` đóng file handle trước rồi mới gọi `os.remove(save_path)` để tránh `PermissionError` trên Windows. |
+| Tắt app khi đang gửi/nhận | `stop_event` dừng vòng lặp và bên nhận tự xóa file dở. |

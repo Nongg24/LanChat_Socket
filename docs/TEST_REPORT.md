@@ -1,46 +1,41 @@
-# LanChat Test Report
+# Báo cáo kiểm thử (Test Report)
 
-## 1. Automated Test Suite (`pytest`)
+## 1. Kiểm thử tự động (`python -m pytest -v`)
 
-Automated unit and localhost integration tests cover the protocol primitives, UDP discovery, peer table, TCP file transfer, multi-peer TCP chat, console UI, command dispatcher, and entry-point lifecycle.
+Chạy trên **Windows (Python 3.14.2, pytest 9.2.0)** và **Linux (Python 3.12.16)**: đạt **24/24 passed (0 failed)**.
 
-- **Command:** `python -m pytest -v`
-- **Environment:** Windows (Python 3.14.2, pytest 9.2.0)
-
-| Test Module | Owner | Scope Covered | Result |
+| File test | Phụ trách | Phạm vi kiểm tra | Kết quả |
 | --- | --- | --- | --- |
-| `tests/test_protocol.py` | Việt Long | `recv_exact`, `recv_line`, 4-field `HELLO`, `MSG` (UTF-8 & `\|`), `FILE`, `BYE`, malformed input rejection | 8 passed |
-| `tests/test_discovery.py` | Văn Hoàng Long | `PeerTable` notices/lookup/timeout, local UDP discovery, `/status away`, malformed & self-packet ignore | 3 passed |
-| `tests/test_filetransfer.py` | Văn Hoàng Long | Send/receive file integrity & progress, partial-file deletion on disconnect, concurrent chat + 1 MB transfer, missing file error | 4 passed |
-| `tests/test_chat.py` | Việt Long | Bidirectional chat, `/list` number `/chat` + `/leave`, multi-peer unread counters & history replay, offline peer & abrupt disconnect | 4 passed |
-| `tests/test_ui_and_commands.py` | Tấn Long | `ConsoleUI` formatting & thread-safe printing, `PromptSession` + `patch_stdout()` typing while messages arrive, global exception guard, `EOFError`/`KeyboardInterrupt` exit, `CommandDispatcher` routes, `parse_args()` | 5 passed |
-| **Total** | | | **24 passed (0 failed)** |
+| `tests/test_protocol.py` | Việt Long | `recv_exact`, `recv_line`, `HELLO`/`MSG`/`FILE`/`BYE`, giữ dấu `\|`, từ chối gói sai định dạng | 8 passed |
+| `tests/test_discovery.py` | Hoàng Long | Thông báo/tìm kiếm/timeout `PeerTable`, discovery UDP nội bộ, `/status away`, bỏ qua gói lỗi và gói tự gửi | 3 passed |
+| `tests/test_filetransfer.py` | Hoàng Long | Toàn vẹn dữ liệu & tiến độ, xóa file dở khi đứt mạng, chat song song khi gửi file 1 MB, báo lỗi thiếu file | 4 passed |
+| `tests/test_chat.py` | Việt Long | Chat 2 chiều, `/chat <số>` & `/leave`, đếm `unread` nhiều peer & phát lại lịch sử, offline & đứt đột ngột | 4 passed |
+| `tests/test_ui_and_commands.py` | Tấn Long | Định dạng & khóa luồng `ConsoleUI`, gõ dở câu khi có tin đến, bắt lỗi chung, `CommandDispatcher`, `parse_args()` | 5 passed |
+| **Tổng cộng** | | | **24 passed (0 failed)** |
 
 ---
 
-## 2. End-to-End Integration & Manual Test Results (Tấn Long)
+## 2. Kiểm thử tích hợp & chạy thực tế (18/18 kịch bản đạt)
 
-**Team:** Nguyễn Văn Hoàng Long (`25120095`), Nguyễn Việt Long (`25120096`), Tạ Tấn Long (`25120097`)
+Thực hiện trên 3 cửa sổ `lanchat.py` (`Alice :5001`, `Bob :5002`, `Charlie :5003`, `--bcast 127.255.255.255`) và chạy thực tế trên 2 laptop qua Wi-Fi/LAN.
 
-End-to-end multi-process verification was executed by **Tấn Long** on Windows (Python 3.14.2) by spawning 3 live `python lanchat.py` subprocesses (`Alice :5001`, `Bob :5002`, `Charlie :5003`, `--bcast 127.255.255.255`) alongside `PromptSession` + `patch_stdout()` concurrency tests, followed by 2-machine Wi-Fi/LAN verification by the team.
-
-| Test ID | Environment | Tester | Status | Notes |
+| Mã | Môi trường | Người test | Kết quả | Ghi chú |
 | --- | --- | --- | --- | --- |
-| D-01 | Windows, 3 local `lanchat.py` instances (`--port 5001/5002/5003`) | Tấn Long | **Passed** | All 3 instances bound UDP `9999`, discovered each other, and displayed peers in `/list`. |
-| D-02 | 2+ physical PCs on same LAN/Wi-Fi | Team | **Passed** | Verified discovery, `/list`, and `/status` across 2 laptops on the same Wi-Fi/LAN after allowing Python through Windows Defender Firewall (UDP `9999`, TCP `5000`). |
-| D-03 | Windows, 3 local `lanchat.py` instances | Tấn Long | **Passed** | `/status away` and `/status online` propagated immediately to peers (`[*] Bob is now away` / `online`). |
-| D-04 | Windows, 3 local `lanchat.py` instances | Tấn Long | **Passed** | After `Charlie` exited via `/quit`, `Alice` emitted `[*] Charlie (127.0.0.1) went offline` after ~10 s timeout. |
-| D-05 | Windows, live `lanchat.py` + raw UDP `GARBAGE\|123` | Tấn Long | **Passed** | Malformed UDP datagram to port `9999` ignored without crashing running processes. |
-| F-01 | Windows, live `lanchat.py` (`Alice` -> `Bob`, 2 MB binary file) | Tấn Long | **Passed** | Progress reached `100%  Done.`; received `downloads/my demo file.bin` matched source SHA-256. |
-| F-02 | Windows, live `lanchat.py` (chat during 2 MB `/send`) | Tấn Long | **Passed** | Chat messages sent immediately after `/send` arrived on `Bob` concurrently with file transfer. |
-| F-03 | Windows, live `lanchat.py` (`/send nonexistent.pdf`) | Tấn Long | **Passed** | Printed `[!] File not found: nonexistent.pdf`; session remained responsive. |
-| F-04 | Windows automated integration (`tests/test_filetransfer.py`) | Văn Hoàng Long / Tấn Long | **Passed (automated)** | Mid-transfer disconnect closed file handle and deleted partial file cleanly (`test_interrupted_transfer_deletes_partial_file`). |
-| C-01 | Windows, live `lanchat.py` (`Alice`, `Bob`) | Tấn Long | **Passed** | `/chat 1` connected, UTF-8 + `\|` messages delivered bidirectionally, `/leave` sent `BYE` and notified partner. |
-| C-02 | Windows, live `lanchat.py` (`Alice`, `Bob`, `Charlie`) | Tấn Long | **Passed** | Background messages from `Charlie` incremented `(1 unread)` / `(2 unread)` on `Bob`; `/chat Charlie` replayed history cleanly. |
-| C-03 | Windows, live `lanchat.py` + `tests/test_chat.py` | Việt Long / Tấn Long | **Passed** | `/chat UnknownUser` displayed clean error; abrupt disconnect & malformed TCP framing verified in `tests/test_chat.py`. |
-| U-01 | Windows, `PromptSession` + `create_pipe_input()` + `patch_stdout()` | Tấn Long | **Passed (automated)** | Half-typed `"hello "` stayed intact while background `show_chat` + `show_system` printed; `"hello world"` received intact (`tests/test_ui_and_commands.py`). |
-| U-02 | Windows, `PromptSession` + `patch_stdout()` + `ConsoleUI.lock` | Tấn Long | **Passed (automated)** | Verified concurrent background output via `ConsoleUI.lock` & `patch_stdout()` does not corrupt prompt input. |
-| U-03 | Windows, live `lanchat.py` + `tests/test_ui_and_commands.py` | Tấn Long | **Passed** | `/help`, unknown command, chat without active partner, quoted `/send "..."`, and global exception guard all verified. |
-| U-04 | Windows, live `lanchat.py` subprocesses | Tấn Long | **Passed** | `--name "a\|b"` and `--port 0` rejected by `parse_args()` (exit code `2`); duplicate TCP port fails fast before starting workers. |
-| U-05 | Windows, live `lanchat.py` + `tests/test_ui_and_commands.py` | Tấn Long | **Passed** | `/quit` exited cleanly with `[*] Bye!`; `KeyboardInterrupt`/`EOFError` exit paths verified in `tests/test_ui_and_commands.py`. |
-| U-06 | Windows (3 local instances & 2 physical LAN PCs) | Team | **Passed** | Full workflow passed both across 3 local instances on 1 PC and across 2 laptops on Wi-Fi/LAN. |
+| D-01 | 3 cửa sổ local | Tấn Long | **Đạt** | Cả 3 cùng bind UDP `9999`, tự thấy nhau trong `/list`. |
+| D-02 | 2 laptop cùng Wi-Fi/LAN | Cả nhóm | **Đạt** | Thấy nhau, `/list` và `/status` chạy bình thường sau khi mở Firewall (UDP `9999`, TCP `5000`). |
+| D-03 | 3 cửa sổ local | Tấn Long | **Đạt** | `/status away` và `/status online` cập nhật ngay lập tức. |
+| D-04 | 3 cửa sổ local | Tấn Long | **Đạt** | Đóng `Charlie`, sau ~10 giây `Alice` báo `went offline`. |
+| D-05 | Gửi UDP rác `GARBAGE\|123` | Tấn Long | **Đạt** | Bỏ qua gói lỗi, không crash app. |
+| F-01 | `Alice` → `Bob` (file 2 MB) | Tấn Long | **Đạt** | Hiện `100%  Done.`, file nhận khớp SHA-256 gốc. |
+| F-02 | Chat khi đang gửi file 2 MB | Tấn Long | **Đạt** | Tin nhắn đến bình thường, không bị kẹt. |
+| F-03 | `/send nonexistent.pdf` | Tấn Long | **Đạt** | Báo lỗi `File not found`, app vẫn chạy tốt. |
+| F-04 | Đứt mạng giữa chừng (`pytest`) | Hoàng Long / Tấn Long | **Đạt** | Đóng file handle rồi xóa sạch file dở. |
+| C-01 | `Alice`, `Bob` | Tấn Long | **Đạt** | `/chat 1`, nhắn UTF-8 kèm `\|`, `/leave` gửi `BYE`. |
+| C-02 | `Alice`, `Bob`, `Charlie` | Tấn Long | **Đạt** | Tin từ `Charlie` hiện `(1 unread)`/`(2 unread)`; `/chat Charlie` in lại lịch sử. |
+| C-03 | `/chat UnknownUser` + `pytest` | Việt Long / Tấn Long | **Đạt** | Báo lỗi rõ ràng, xử lý đứt đột ngột và gói TCP sai. |
+| U-01 | `PromptSession` + `patch_stdout()` | Tấn Long | **Đạt** | Giữ nguyên chữ đang gõ `"hello "` khi có tin đến. |
+| U-02 | `ConsoleUI.lock` + `patch_stdout()` | Tấn Long | **Đạt** | Nhiều luồng in không làm xen kẽ chữ hay hỏng dòng nhập. |
+| U-03 | Live CLI + `pytest` | Tấn Long | **Đạt** | `/help`, lệnh sai, chưa `/chat`, `/send "..."` và bắt lỗi chung đều ổn. |
+| U-04 | Live CLI | Tấn Long | **Đạt** | Từ chối `--name "a\|b"`, `--port 0` (mã thoát `2`) và trùng port. |
+| U-05 | Live CLI + `pytest` | Tấn Long | **Đạt** | `/quit` in `[*] Bye!`, thoát sạch với `Ctrl+C`/`EOFError`. |
+| U-06 | 3 cửa sổ local & 2 laptop LAN | Cả nhóm | **Đạt** | Toàn bộ quy trình chạy trơn tru trên cả 2 môi trường. |

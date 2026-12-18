@@ -1,45 +1,23 @@
-# Live Demo Script — Văn Hoàng Long Sections
+# Kịch bản demo — Nguyễn Văn Hoàng Long
 
-**Owner:** Nguyễn Văn Hoàng Long (Student ID: 25120095)  
-**Total estimated time for Văn Hoàng Long:** ~4 minutes (part of the 10-minute group demo).
+**Phụ trách:** Nguyễn Văn Hoàng Long (`25120095`) — khoảng 4 phút
 
-## Pre-Demo Preparation
+## Chuẩn bị
+- Mở Firewall cho Python (UDP `9999`, TCP `5000–5005`).
+- Để sẵn file mẫu `demo_slides.pdf` (`2–5 MB`) ở thư mục gốc.
+- Chạy 2 máy cùng Wi-Fi hoặc 2 cửa sổ trên 1 máy (thêm `--bcast 127.255.255.255` nếu offline):
+  ```powershell
+  python lanchat.py --name Quan --port 5001
+  python lanchat.py --name Minh --port 5002
+  ```
 
-1. Allow Python through Windows Defender Firewall on Private/Public networks.
-2. Prepare a sample file in the working directory (e.g., a 2–5 MB PDF or binary file `demo_slides.pdf`) so progress increments (`10% ... 100%`) are clearly visible.
-3. Open two terminals (or two laptops on the same LAN/Wi-Fi):
-   - Machine/Terminal 1 (`Quan`): `python lanchat.py --name Quan --port 5001`
-   - Machine/Terminal 2 (`Minh`): `python lanchat.py --name Minh --port 5002`
-   *(If offline on a single laptop, pass `--bcast 127.255.255.255`.)*
+## Phần A — Tìm người dùng UDP, `/list`, `/status`, timeout (~2 phút)
+1. Bật `Quan`, 2 giây sau bật `Minh` -> chỉ dòng `[*] Minh (...) is now online` hiện tự động trong ~3 giây.
+2. Trên `Quan` gõ `/list` để thấy danh sách đánh số, IP và trạng thái `online`.
+3. Trên `Minh` gõ `/status away` -> chỉ trên `Quan` hiện ngay `[*] Minh is now away`, gõ `/list` lại thấy đổi trạng thái. Chuyển lại `/status online`.
+4. Tắt `Minh` (`/quit` hoặc `Ctrl+C`), đợi ~10 giây -> trên `Quan` tự hiện `[*] Minh (...) went offline`. Mở lại `Minh`.
 
----
-
-## Part A — Peer Discovery, `/list`, `/status`, and Timeout (~2 min)
-
-1. **Startup & Automatic Discovery**:
-   - Start `Quan` first, then start `Minh` 2 seconds later.
-   - Point out `[*] Listening on TCP port ...`, `[*] Broadcasting presence on UDP port 9999`, and the automatic `[*] Minh (...) is now online` notice within 3 seconds.
-2. **Listing Online Peers**:
-   - On `Quan`, run `/list` to show numbered entries with IP and `online` status.
-3. **Status Propagation (`/status`)**:
-   - On `Minh`, run `/status away`.
-   - Immediately run `/list` on `Quan` and highlight the `[*] Minh is now away` notice and updated status column.
-   - Switch back with `/status online` on `Minh`.
-4. **Timeout Expiration (10 s)**:
-   - Close `Minh` (via `/quit` or `Ctrl+C`).
-   - Wait 10 seconds on `Quan` and show `[*] Minh (...) went offline` appearing automatically, followed by `/list` showing no peers.
-   - Restart `Minh` so both peers are ready for chat and file transfer.
-
----
-
-## Part B — File Transfer While Chatting (~2 min)
-
-1. **Connect Chat**:
-   - On `Quan`, run `/chat Minh` (or `/chat 1`).
-   - Exchange one quick line (`Hello Minh, sending slides now`).
-2. **Send File & Chat Concurrently**:
-   - On `Quan`, run `/send demo_slides.pdf`.
-   - Immediately type and send 1–2 chat messages (`Did you get that?`, `Check page 3`) while the progress updates (`10%`, `20%`, ..., `100%  Done.`) print above the input line without blocking typing.
-3. **Verify Integrity**:
-   - Show on `Minh`'s terminal: `[*] Received 'demo_slides.pdf' (... bytes) from Quan -> downloads/demo_slides.pdf`.
-   - Point out that `downloads/` holds the exact file size matching the source file.
+## Phần B — Gửi file khi đang chat (~2 phút)
+1. Trên `Quan` gõ `/chat Minh` (hoặc `/chat 1`) và nhắn 1 câu.
+2. Gõ `/send demo_slides.pdf`, sau đó **gõ ngay 1–2 tin nhắn** trong lúc tiến độ `10% ... 100%  Done.` đang chạy.
+3. Trên `Minh` chỉ dòng `Received 'demo_slides.pdf' ... -> downloads/demo_slides.pdf` và kiểm tra dung lượng file khớp file gốc.
