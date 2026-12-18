@@ -23,11 +23,14 @@
 
 ## 2. Screenshot Checklist (Save in `docs/wireshark/`)
 
-- [ ] `udp_broadcast_hello.png` — Packet list showing `HELLO|Alice|5001|online` every ~3.0 seconds alongside `HELLO|Alice|5001|away` after `/status away`, plus the Packet Details / Packet Bytes pane showing:
-  - **Ethernet II**: Destination `ff:ff:ff:ff:ff:ff` (Broadcast) on LAN (or Loopback header locally)
-  - **IPv4**: Destination `255.255.255.255` (Limited Broadcast) or `127.255.255.255`
-  - **UDP**: Source Port (ephemeral), Destination Port `9999`, Length = `8 + payload_len`
-  - **Data (Payload)**: UTF-8 text `HELLO|Alice|5001|online`
+- [x] `udp_broadcast_hello.png` — Captured on `Adapter for loopback traffic capture` (`udp.port == 9999`, `--bcast 127.255.255.255`). Frame `367474` shows:
+  - **Null/Loopback** (or **Ethernet II** Broadcast `ff:ff:ff:ff:ff:ff` on LAN)
+  - **IPv4**: `Src: 127.0.0.1`, `Dst: 127.255.255.255`
+  - **UDP**: `Src Port: 52133`, `Dst Port: 9999`, `Len=23` (`Frame: 55 bytes`)
+  - **Data (Payload)**: UTF-8 text `HELLO|Alice|5001|online` (23 bytes)
+  - **Timing observed**: Alice (`52133`) sent `Len=23` every ~`3.0 s` (`8.770`, `11.777`, `14.780`, `17.788`, `20.790`, `23.801`), then immediately sent a `Len=21` datagram at `24.866` (`~1.07 s` later) on `/status away` (matching `HELLO|Alice|5001|away`), resuming ~`3.0 s` intervals (`26.809`, `29.816`, `32.831`, `35.837`, `38.837`). Bob (`52536`) sent `Len=21` every ~`3.0 s` (matching `HELLO|Bob|5002|online`).
+
+![UDP Broadcast Discovery Capture](udp_broadcast_hello.png)
 
 ---
 

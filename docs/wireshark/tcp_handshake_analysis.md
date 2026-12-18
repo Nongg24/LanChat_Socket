@@ -21,7 +21,12 @@
 
 ## 2. Screenshot Checklist (Save in `docs/wireshark/`)
 
-- [ ] `tcp_three_way_handshake.png` — Packet list and Flow Graph showing `[SYN]`, `[SYN, ACK]`, `[ACK]` followed by `MSG|...` (`[PSH, ACK]`) frames and `[FIN, ACK]` teardown after `/leave`.
+- [x] `tcp_three_way_handshake.png` — Captured on `Adapter for loopback traffic capture` (`tcp.port == 5002`). Shows:
+  - **Three-way handshake (`193134`–`193136`)**: `61839 → 5002 [SYN] Seq=0 Win=65535 MSS=65495 WS=256 SACK_PERM`, `5002 → 61839 [SYN, ACK] Seq=0 Ack=1`, `61839 → 5002 [ACK] Seq=1 Ack=1`.
+  - **Message exchange**: Frame `196382` (`[PSH, ACK]`, `Len=16`) carries `MSG|Alice|hello\n`, acknowledged by `196383` (`Ack=17`). Frame `283569` from Bob (`Len=11`) is acknowledged by `283572` (`Ack=12`).
+  - *(Note: screenshot was taken while capture was still running, before `/leave` teardown `[FIN, ACK]`.)*
+
+![TCP Three-Way Handshake Capture](tcp_three_way_handshake.png)
 
 ---
 
