@@ -184,7 +184,7 @@
   .cover-banner {
     background: linear-gradient(135deg, #102a43 0%, #1e3a5f 62%, #2563eb 100%);
     color: #ffffff;
-    padding: 22px 26px 20px 26px;
+    padding: 28px 28px 24px 28px;
   }
   .cover-univ {
     font-size: 8.6pt;
@@ -225,38 +225,11 @@
     line-height: 1.35;
   }
   .cover-body {
-    padding: 18px 24px 14px 24px;
+    padding: 24px 26px 18px 26px;
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 13px;
-  }
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 9px;
-  }
-  .kpi {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-top: 3px solid #2563eb;
-    border-radius: 6px;
-    padding: 8px 9px;
-    text-align: center;
-  }
-  .kpi.teal { border-top-color: #0f766e; }
-  .kpi.green { border-top-color: #15803d; }
-  .kpi.indigo { border-top-color: #4338ca; }
-  .kpi-val {
-    font-size: 12.8pt;
-    font-weight: 700;
-    color: #0f172a;
-    line-height: 1.2;
-  }
-  .kpi-lbl {
-    font-size: 7.4pt;
-    color: #475569;
-    margin-top: 2px;
+    gap: 18px;
   }
 
   .section-label {
@@ -518,25 +491,6 @@
     </div>
 
     <div class="cover-body">
-      <div class="kpi-row">
-        <div class="kpi teal">
-          <div class="kpi-val">UDP + TCP</div>
-          <div class="kpi-lbl">Cổng 9999 &amp; 5000</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">961 dòng</div>
-          <div class="kpi-lbl">Mã nguồn gọn, dễ đọc</div>
-        </div>
-        <div class="kpi green">
-          <div class="kpi-val">24 / 24</div>
-          <div class="kpi-lbl">Test tự động passed</div>
-        </div>
-        <div class="kpi indigo">
-          <div class="kpi-val">18 / 18</div>
-          <div class="kpi-lbl">Kịch bản kiểm thử đạt</div>
-        </div>
-      </div>
-
       <div>
         <div class="section-label">Thông tin chung</div>
         <div class="meta-grid">
@@ -594,10 +548,6 @@
           <div class="toc-row"><span>4. Thiết kế giao thức &amp; đóng gói byte</span><span class="pg">Trang 5</span></div>
           <div class="toc-row"><span>8. Kiểm thử, hạn chế &amp; kết luận</span><span class="pg">Trang 10</span></div>
         </div>
-      </div>
-
-      <div class="callout" style="margin-top: 2px;">
-        <strong>Điểm nhấn thiết kế:</strong> Toàn bộ mã nguồn được tối giản còn <strong>961 dòng Python thuần</strong> (dùng API socket chuẩn, không dùng framework mạng ngoài), tách rõ từng module theo thành viên, có chú thích tiếng Việt dễ hiểu, xử lý an toàn đa luồng và vượt qua toàn bộ 24 bài kiểm thử tự động.
       </div>
     </div>
 
@@ -846,27 +796,26 @@ python lanchat.py --name TLong</pre>
       <div class="fig-cap"><strong>Hình 1:</strong> Sơ đồ kiến trúc các module của LanChat_Socket và quyền phụ trách của từng thành viên.</div>
     </div>
 
-    <h2>2.2 Cấu trúc thư mục mã nguồn (961 dòng code + 660 dòng test)</h2>
+    <h2>2.2 Cấu trúc thư mục mã nguồn</h2>
     <table class="compact">
       <thead>
         <tr>
-          <th style="width: 21%;">Tập tin</th>
-          <th style="width: 9%; text-align:right;">Số dòng</th>
-          <th style="width: 15%;">Phụ trách</th>
-          <th style="width: 55%;">Vai trò chính</th>
+          <th style="width: 22%;">Tập tin</th>
+          <th style="width: 16%;">Phụ trách</th>
+          <th style="width: 62%;">Vai trò chính</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td><code>lanchat.py</code></td><td style="text-align:right;">65</td><td><span class="badge b-tl">Tấn Long</span></td><td>Đọc và kiểm tra tham số CLI, tạo socket sớm, bật 3 luồng nền và dọn dẹp trong <code>finally</code>.</td></tr>
-        <tr><td><code>src/config.py</code></td><td style="text-align:right;">16</td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Lưu các hằng số mạng dùng chung (cổng 9999/5000, chu kỳ 3s, timeout 10s, chunk 64 KB...).</td></tr>
-        <tr><td><code>src/protocol.py</code></td><td style="text-align:right;">139</td><td><span class="badge b-vl">Việt Long</span></td><td>Tạo/đọc 4 bản tin <code>HELLO</code>, <code>MSG</code>, <code>FILE</code>, <code>BYE</code>; cung cấp <code>recv_line()</code> và <code>recv_exact()</code>.</td></tr>
-        <tr><td><code>src/peers.py</code></td><td style="text-align:right;">93</td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Lớp <code>Peer</code> và <code>PeerTable</code> quản lý danh sách online, tự xóa quá 10s, nhớ <code>last_order</code> cho <code>/chat &lt;số&gt;</code>.</td></tr>
-        <tr><td><code>src/discovery.py</code></td><td style="text-align:right;">134</td><td><span class="badge b-vhl">Hoàng Long</span></td><td><code>DiscoveryManager</code> mở 2 socket UDP, phát <code>HELLO</code> định kỳ 3s, nhận và lọc bỏ gói của chính mình.</td></tr>
-        <tr><td><code>src/chat.py</code></td><td style="text-align:right;">250</td><td><span class="badge b-vl">Việt Long</span></td><td><code>ChatManager</code> mở TCP server, giữ <code>conns</code>, <code>histories</code>, <code>unread</code>, nhận/gửi tin và gọi <code>receive_file()</code>.</td></tr>
-        <tr><td><code>src/filetransfer.py</code></td><td style="text-align:right;">118</td><td><span class="badge b-vhl">Hoàng Long</span></td><td><code>FileTransferManager</code> mở luồng &amp; socket TCP riêng để gửi/nhận file 64 KB và xóa file dở khi lỗi.</td></tr>
-        <tr><td><code>src/commands.py</code></td><td style="text-align:right;">59</td><td><span class="badge b-tl">Tấn Long</span></td><td><code>CommandDispatcher</code> tách 7 lệnh bắt đầu bằng <code>/</code> và đẩy văn bản thường sang <code>send_message()</code>.</td></tr>
-        <tr><td><code>src/ui.py</code></td><td style="text-align:right;">87</td><td><span class="badge b-tl">Tấn Long</span></td><td><code>ConsoleUI</code> dùng <code>PromptSession</code> + <code>patch_stdout()</code> + <code>ConsoleUI.lock</code> chống vỡ dòng.</td></tr>
-        <tr><td><code>tests/test_*.py</code></td><td style="text-align:right;">660</td><td>Cả nhóm</td><td>5 bộ kiểm thử tự động <code>pytest</code> (24 bài test bao phủ cả 5 phân hệ).</td></tr>
+        <tr><td><code>lanchat.py</code></td><td><span class="badge b-tl">Tấn Long</span></td><td>Đọc và kiểm tra tham số CLI, tạo socket sớm, bật 3 luồng nền và dọn dẹp trong <code>finally</code>.</td></tr>
+        <tr><td><code>src/config.py</code></td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Lưu các hằng số mạng dùng chung (cổng 9999/5000, chu kỳ 3s, timeout 10s, chunk 64 KB...).</td></tr>
+        <tr><td><code>src/protocol.py</code></td><td><span class="badge b-vl">Việt Long</span></td><td>Tạo/đọc 4 bản tin <code>HELLO</code>, <code>MSG</code>, <code>FILE</code>, <code>BYE</code>; cung cấp <code>recv_line()</code> và <code>recv_exact()</code>.</td></tr>
+        <tr><td><code>src/peers.py</code></td><td><span class="badge b-vhl">Hoàng Long</span></td><td>Lớp <code>Peer</code> và <code>PeerTable</code> quản lý danh sách online, tự xóa quá 10s, nhớ <code>last_order</code> cho <code>/chat &lt;số&gt;</code>.</td></tr>
+        <tr><td><code>src/discovery.py</code></td><td><span class="badge b-vhl">Hoàng Long</span></td><td><code>DiscoveryManager</code> mở 2 socket UDP, phát <code>HELLO</code> định kỳ 3s, nhận và lọc bỏ gói của chính mình.</td></tr>
+        <tr><td><code>src/chat.py</code></td><td><span class="badge b-vl">Việt Long</span></td><td><code>ChatManager</code> mở TCP server, giữ <code>conns</code>, <code>histories</code>, <code>unread</code>, nhận/gửi tin và gọi <code>receive_file()</code>.</td></tr>
+        <tr><td><code>src/filetransfer.py</code></td><td><span class="badge b-vhl">Hoàng Long</span></td><td><code>FileTransferManager</code> mở luồng &amp; socket TCP riêng để gửi/nhận file 64 KB và xóa file dở khi lỗi.</td></tr>
+        <tr><td><code>src/commands.py</code></td><td><span class="badge b-tl">Tấn Long</span></td><td><code>CommandDispatcher</code> tách 7 lệnh bắt đầu bằng <code>/</code> và đẩy văn bản thường sang <code>send_message()</code>.</td></tr>
+        <tr><td><code>src/ui.py</code></td><td><span class="badge b-tl">Tấn Long</span></td><td><code>ConsoleUI</code> dùng <code>PromptSession</code> + <code>patch_stdout()</code> + <code>ConsoleUI.lock</code> chống vỡ dòng.</td></tr>
+        <tr><td><code>tests/test_*.py</code></td><td>Cả nhóm</td><td>5 bộ kiểm thử tự động <code>pytest</code> (24 bài test bao phủ cả 5 phân hệ).</td></tr>
       </tbody>
     </table>
 
@@ -1594,7 +1543,7 @@ python lanchat.py --name TLong</pre>
         <tr><td>Thiết kế giao thức &amp; framing</td><td style="text-align:center;"><strong>10%</strong></td><td><code>HELLO</code>/<code>MSG</code>/<code>FILE</code>/<code>BYE</code>, <code>recv_line()</code> + <code>recv_exact()</code> (<code>protocol.py</code>).</td></tr>
         <tr><td>Xử lý lỗi &amp; ổn định</td><td style="text-align:center;"><strong>10%</strong></td><td>Peer offline, đứt đột ngột, file lỗi, sai lệnh, sai CLI, thoát sạch <code>finally</code>.</td></tr>
         <tr><td>Báo cáo &amp; Wireshark</td><td style="text-align:center;"><strong>10%</strong></td><td>Báo cáo 10 trang kèm sơ đồ vector, 2 ảnh Wireshark và số liệu khớp thực tế.</td></tr>
-        <tr><td>Demo &amp; chất lượng code</td><td style="text-align:center;"><strong>5%</strong></td><td>Code tối giản 961 dòng, dễ giải thích, 24/24 test pass, sẵn kịch bản demo 10 phút.</td></tr>
+        <tr><td>Demo &amp; chất lượng code</td><td style="text-align:center;"><strong>5%</strong></td><td>Code gọn nhẹ, dễ giải thích, 24/24 test pass, sẵn kịch bản demo 10 phút.</td></tr>
       </tbody>
     </table>
   </div>
@@ -1685,14 +1634,6 @@ python lanchat.py --name TLong</pre>
       xử lý lỗi ổn định và vượt qua toàn bộ <strong>24/24 bài test tự động</strong> cùng <strong>18/18 kịch bản kiểm thử tích hợp</strong>.
       Cấu trúc mã nguồn gọn gàng, minh bạch giúp cả nhóm dễ dàng bảo trì, mở rộng và trình bày trong buổi demo trực tiếp trên hai máy tính.
     </p>
-
-    <h3 style="margin-top:8px;">Tài liệu tham khảo</h3>
-    <ul style="font-size:8.1pt; color:#334155;">
-      <li>Brian "Beej Jorgensen" Hall — <em>Beej's Guide to Network Programming</em> (Socket API, TCP/UDP framing).</li>
-      <li>Python Software Foundation — Tài liệu chuẩn <code>socket</code>, <code>threading</code> và <code>argparse</code>.</li>
-      <li>Jonathan Slenders — Tài liệu thư viện <code>prompt_toolkit</code> (<code>PromptSession</code> và <code>patch_stdout</code>).</li>
-      <li>Kho mã nguồn và tài liệu chi tiết của nhóm: <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>docs/PROTOCOL.md</code>, <code>docs/TEST_REPORT.md</code>, <code>docs/problems_log.md</code>, <code>docs/wireshark/</code>.</li>
-    </ul>
   </div>
   <div class="page-foot">
     <span>FIT@HCMUS — Mạng máy tính (CQ2025/2)</span>
